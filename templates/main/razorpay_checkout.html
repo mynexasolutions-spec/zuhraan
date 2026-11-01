@@ -67,6 +67,7 @@
     .rzp-payment-copy > span { display: block; color: #85817b; font-size: .8rem; }
     .rzp-payment-shipping { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: #5e5a54; font-size: .75rem; font-weight: 700; }
     .rzp-payment-shipping strong { margin: 0; color: #171717; font-family: 'Jost', sans-serif; font-size: .78rem; }
+    .rzp-payment-shipping strong.is-extra { color: #a16a2d; }
     .rzp-payment-indicator { position: relative; width: 18px; height: 18px; border: 1px solid #c9c1b7; border-radius: 50%; background: #fff; }
     .rzp-payment-option.is-selected .rzp-payment-indicator { border-color: #171717; background: #171717; }
     .rzp-payment-option.is-selected .rzp-payment-indicator::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #fff; }
@@ -91,7 +92,7 @@
     .rzp-summary .rzp-total span:last-child { color: #f1c27d; font-size: 1.35rem; }
     .rzp-summary > .rzp-note { margin: 20px 0 0; color: rgba(255,255,255,.54); font-size: .77rem; }
     @media (max-width: 800px) { .rzp-checkout { padding-top: 42px; } .rzp-checkout-heading { align-items: flex-start; flex-direction: column; gap: 18px; } .rzp-summary { position: static; } }
-    @media (max-width: 560px) { .rzp-checkout { padding: 34px 14px 74px; } .rzp-card, .rzp-summary { padding: 22px 18px; border-radius: 20px; } .rzp-card-header, .rzp-payment-heading, .rzp-summary-header { gap: 12px; } .rzp-card h2, .rzp-payment-heading h3 { font-size: 1.65rem; } .rzp-payment-option { grid-template-columns: minmax(0, 1fr) 18px; gap: 11px; padding: 14px; } .rzp-payment-copy strong { font-size: 1.12rem; } .rzp-payment-security { display: none; } }
+    @media (max-width: 560px) { .rzp-checkout { padding: 34px 14px 74px; } .rzp-card, .rzp-summary { padding: 22px 18px; border-radius: 20px; } .rzp-card-header, .rzp-payment-heading, .rzp-summary-header { gap: 12px; } .rzp-card h2, .rzp-payment-heading h3 { font-size: 1.45rem; line-height: 1.05; } .rzp-payment-option { grid-template-columns: minmax(0, 1fr) 18px; gap: 11px; padding: 14px; } .rzp-payment-copy { font-size: .78rem; } .rzp-payment-copy strong { font-size: 1rem; } .rzp-payment-shipping { gap: 8px; font-size: .68rem; } .rzp-payment-shipping span, .rzp-payment-shipping strong { white-space: nowrap; } .rzp-payment-shipping strong { font-size: .72rem; } .rzp-shipping-note { font-size: .68rem; } .rzp-payment-security { display: none; } }
     @media (max-width: 800px) { .rzp-grid { grid-template-columns: 1fr; } .rzp-summary { position: static; } }
     @media (max-width: 560px) { .rzp-fields { grid-template-columns: 1fr; } .rzp-field.full { grid-column: auto; } .rzp-card, .rzp-summary { padding: 20px; } }
 </style>
@@ -145,7 +146,14 @@
                         <input type="radio" name="payment_method" value="cod"{% if form_values['payment_method'] == 'cod' %} checked{% endif %}>
                         <span class="rzp-payment-copy">
                             <strong>Cash on Delivery</strong><br>Pay when your order arrives.
-                            <small class="rzp-payment-shipping"><span>Shipping</span><strong>&#8377;{{ "{:,.2f}".format(shipping_options['cod']) }}</strong></small>
+                            <small class="rzp-payment-shipping">
+                                <span>Shipping amount</span>
+                                {% if shipping_options['cod'] > 0 %}
+                                <strong class="is-extra">+&#8377;{{ "{:,.2f}".format(shipping_options['cod']) }} extra</strong>
+                                {% else %}
+                                <strong>No extra charge</strong>
+                                {% endif %}
+                            </small>
                         </span>
                         <span class="rzp-payment-indicator" aria-hidden="true"></span>
                     </label>
@@ -155,13 +163,20 @@
                         <input type="radio" name="payment_method" value="razorpay"{% if form_values['payment_method'] == 'razorpay' %} checked{% endif %}>
                         <span class="rzp-payment-copy">
                             <strong>Pay Online</strong><br>Pay securely using Razorpay.
-                            <small class="rzp-payment-shipping"><span>Shipping</span><strong>&#8377;{{ "{:,.2f}".format(shipping_options['prepaid']) }}</strong></small>
+                            <small class="rzp-payment-shipping">
+                                <span>Shipping amount</span>
+                                {% if shipping_options['prepaid'] > 0 %}
+                                <strong class="is-extra">+&#8377;{{ "{:,.2f}".format(shipping_options['prepaid']) }} extra</strong>
+                                {% else %}
+                                <strong>No extra charge</strong>
+                                {% endif %}
+                            </small>
                         </span>
                         <span class="rzp-payment-indicator" aria-hidden="true"></span>
                     </label>
                     {% endif %}
                 </div>
-                <p class="rzp-shipping-note"><i class="fa-solid fa-truck-fast"></i> Shipping is calculated separately for the selected payment method.</p>
+                <p class="rzp-shipping-note"><i class="fa-solid fa-truck-fast"></i> Any extra shipping amount is shown on each payment method.</p>
             </div>
             <button class="rzp-submit" type="submit"><span>Place Order</span><i class="fa-solid fa-arrow-right"></i></button>
             <a class="rzp-back" href="{{ url_for('main.cart') }}">← Back to cart</a>
