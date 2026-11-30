@@ -14,7 +14,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css', v='3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css', v='4') }}">
 {% endblock %}
 
 {% block body_class %}blog-detail{% endblock %}
@@ -22,23 +22,27 @@
 {% block content %}
 <div class="blog-progress" id="blogProgress"></div>
 
+<div class="post-banner">
+    <div class="post-banner-inner">
+        {# Not a <nav>: base.css styles every nav as the fixed site header. #}
+        <div class="post-breadcrumb">
+            <a href="{{ url_for('main.index') }}">Home</a> <span aria-hidden="true">/</span>
+            <a href="{{ url_for('blog.index') }}">Blog</a> <span class="post-crumb-current" aria-hidden="true">/</span>
+            <span class="post-crumb-current">{{ post.title }}</span>
+        </div>
+
+        {% set before, marked, after = blog_title_parts(post.title, post.highlight_word) %}
+        <h1 class="post-title">{{ before }}{% if marked %}<em>{{ marked }}</em>{% endif %}{{ after }}</h1>
+        <div class="post-meta">
+            <span>{{ icon('calendar') }}{{ (post.published_at or post.created_at).strftime('%d %B %Y') }}</span>
+            <span>{{ icon('clock') }}{{ blog_read_minutes(content) }} min read</span>
+            <span>{{ icon('user') }}{{ post.author or 'Zuhraan Team' }}</span>
+            {% if post.category %}<span>{{ icon('tag') }}{{ post.category }}</span>{% endif %}
+        </div>
+    </div>
+</div>
+
 <div class="post">
-    {# Not a <nav>: base.css styles every nav as the fixed site header. #}
-    <div class="post-breadcrumb">
-        <a href="{{ url_for('main.index') }}">Home</a> <span aria-hidden="true">/</span>
-        <a href="{{ url_for('blog.index') }}">Blog</a> <span class="post-crumb-current" aria-hidden="true">/</span>
-        <span class="post-crumb-current">{{ post.title }}</span>
-    </div>
-
-    {% set before, marked, after = blog_title_parts(post.title, post.highlight_word) %}
-    <h1 class="post-title">{{ before }}{% if marked %}<em>{{ marked }}</em>{% endif %}{{ after }}</h1>
-    <div class="post-meta">
-        <span>{{ icon('calendar') }}{{ (post.published_at or post.created_at).strftime('%d %B %Y') }}</span>
-        <span>{{ icon('clock') }}{{ blog_read_minutes(content) }} min read</span>
-        <span>{{ icon('user') }}{{ post.author or 'Zuhraan Team' }}</span>
-        {% if post.category %}<span>{{ icon('tag') }}{{ post.category }}</span>{% endif %}
-    </div>
-
     <div class="post-layout {% if not blog_page.follow_show %}post-layout--full{% endif %}">
         <article class="post-main">
             {% if post.cover_image %}

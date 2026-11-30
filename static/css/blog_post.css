@@ -13,10 +13,20 @@ body.blog-detail { background: linear-gradient(180deg, #f8efe4, #fdfaf6 420px, #
     transform-origin: left;
 }
 
-.post { max-width: 1240px; margin: 0 auto; padding: 28px 24px 56px; color: #221a14; }
-/* Heading */
-.post-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 0.92rem; font-weight: 500; }
-.post-breadcrumb a { color: #a4540f; text-decoration: none; }
+.post { max-width: 1240px; margin: 0 auto; padding: 32px 24px 56px; color: #221a14; }
+/* Heading banner: dark like the blog list banner, so the title stands apart from the text. */
+body.blog-detail > nav { background: #15100c; }
+.post-banner {
+    border-radius: 0 0 32px 32px;
+    background:
+        radial-gradient(ellipse 48% 95% at 86% 45%, rgba(168, 92, 36, 0.48), transparent 70%),
+        radial-gradient(ellipse 55% 85% at 25% 110%, rgba(110, 62, 30, 0.5), transparent 72%),
+        #15100c;
+    color: #fff;
+}
+.post-banner-inner { max-width: 1240px; margin: 0 auto; padding: 26px 24px 36px; }
+.post-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: rgba(255, 255, 255, 0.65); font-size: 0.92rem; font-weight: 500; }
+.post-breadcrumb a { color: #f3b77c; text-decoration: none; }
 .post-title {
     max-width: 15em;
     font-family: 'Cormorant Garamond', serif;
@@ -29,16 +39,16 @@ body.blog-detail { background: linear-gradient(180deg, #f8efe4, #fdfaf6 420px, #
 /* Inline, so punctuation right after the highlight (such as a colon) stays on its line. */
 .post-title em {
     padding-right: 0.05em;
-    color: #a4590f;
+    color: #f3b77c;
     font-size: 1.08em;
     text-decoration: underline;
-    text-decoration-color: #d58a3c;
+    text-decoration-color: #d9761f;
     text-decoration-thickness: 3px;
     text-underline-offset: 0.16em;
 }
-.post-meta { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 20px 0 24px; font-size: 1rem; font-weight: 500; }
+.post-meta { display: flex; flex-wrap: wrap; gap: 10px 30px; margin-top: 20px; color: rgba(255, 255, 255, 0.88); font-size: 1rem; font-weight: 500; }
 .post-meta span { display: inline-flex; align-items: center; gap: 9px; }
-.post-meta .blog-icon { color: #a4540f; }
+.post-meta .blog-icon { color: #f3b77c; }
 
 .post-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
 .post-layout--full { grid-template-columns: minmax(0, 1fr); }
@@ -197,12 +207,14 @@ body.blog-detail { background: linear-gradient(180deg, #f8efe4, #fdfaf6 420px, #
     .post-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-    .post { padding: 16px 16px 44px; }
+    .post { padding: 20px 16px 44px; }
+    .post-banner { border-radius: 0 0 24px 24px; }
+    .post-banner-inner { padding: 16px 16px 22px; }
     /* The heading below already shows the title, so the breadcrumb stops at "Blog". */
     .post-crumb-current { display: none; }
     .post-breadcrumb { margin-bottom: 10px; font-size: 0.85rem; }
     .post-title { font-size: 1.9rem; line-height: 1.22; }
-    .post-meta { gap: 8px 18px; margin: 14px 0 18px; font-size: 0.88rem; }
+    .post-meta { gap: 8px 18px; margin-top: 14px; font-size: 0.88rem; }
     .post-share { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .post-share-label { grid-column: 1 / -1; }
     .post-share a,
