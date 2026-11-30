@@ -511,6 +511,13 @@ def _render_editor(entry: BlogPost | None):
     others = BlogPost.query.order_by(BlogPost.created_at.desc(), BlogPost.id.desc())
     if entry is not None:
         others = others.filter(BlogPost.id != entry.id)
+    # What the article page shows today when nothing is picked.
+    auto_products = [
+        str(item.id) for item in _related_products(entry)
+    ] if entry is not None and not picked_products else []
+    auto_posts = [
+        str(item.id) for item in _related_posts(entry)
+    ] if entry is not None and not related else []
     return render_template(
         'admin/blog_form.html',
         post=entry,
@@ -523,6 +530,8 @@ def _render_editor(entry: BlogPost | None):
         .order_by(Product.name, Product.id).all(),
         selected_products=picked_products,
         product_limit=RELATED_PRODUCTS,
+        auto_products=auto_products,
+        auto_posts=auto_posts,
         max_image_mb=MAX_IMAGE_MB,
     )
 
