@@ -1,0 +1,182 @@
+{% extends 'admin/base.html' %}
+
+{% block head %}
+<style>
+    .bl { max-width: 1320px; margin: 0 auto; font-size: 15px; }
+
+    .bl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .bl-top h1 { font-size: 28px; font-weight: 600; color: #0f172a; line-height: 1.2; }
+    .bl-top p { margin-top: 4px; color: var(--text-muted); }
+    .bl-new { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 22px; border-radius: 12px; background: var(--primary); box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.8); color: #fff; font-weight: 600; text-decoration: none; transition: background 0.2s, transform 0.2s; }
+    .bl-new:hover { background: #1d4ed8; transform: translateY(-1px); }
+    .bl-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .bl-top-actions .bl-btn { height: 44px; border-radius: 12px; }
+
+    .bl-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .bl-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); }
+    .bl-tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .bl-tab:hover { color: #0f172a; }
+    .bl-tab span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 12px; }
+    .bl-tab[aria-pressed="true"] { background: #0f172a; color: #fff; }
+    .bl-tab[aria-pressed="true"] span { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    .bl-search { display: flex; flex: 0 1 340px; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); color: #94a3b8; }
+    .bl-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .bl-search input { flex: 1; min-width: 0; padding: 11px 0; border: 0; background: transparent; color: #0f172a; font-family: inherit; font-size: 15px; outline: none; }
+
+    .bl-list { display: flex; flex-direction: column; gap: 14px; }
+    .bl-row { display: flex; align-items: center; gap: 20px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--white); transition: border-color 0.2s, box-shadow 0.2s; }
+    .bl-row:hover { border-color: #bfdbfe; box-shadow: 0 14px 30px -22px rgba(15, 23, 42, 0.45); }
+    .bl-row[hidden], .bl-nomatch[hidden] { display: none; }
+    .bl-cover { flex: 0 0 156px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 12px; text-decoration: none; }
+    .bl-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .bl-cover--empty { border: 2px dashed #cbd5e1; background: #f8fafc; color: var(--text-muted); font-size: 12.5px; font-weight: 600; }
+    .bl-cover--empty i { font-size: 20px; color: var(--primary); }
+    .bl-cover--empty:hover { border-color: var(--primary); background: #eff6ff; }
+
+    .bl-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .bl-title { color: #0f172a; font-size: 17px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+    .bl-title:hover { color: var(--primary); }
+    .bl-excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; margin-top: 4px; color: var(--text-muted); font-size: 14px; }
+    .bl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; color: var(--text-muted); font-size: 13px; }
+    .bl-meta i { margin-right: 5px; color: #94a3b8; }
+    .bl-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; }
+    .bl-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .bl-badge.is-live { background: #dcfce7; color: #166534; }
+    .bl-chip { padding: 3px 11px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 600; }
+
+    .bl-actions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
+    .bl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 40px; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); color: var(--text-main); font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+    .bl-btn:hover { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    .bl-btn--delete { padding: 0; color: #94a3b8; }
+    .bl-btn--delete:hover { border-color: #ef4444; background: #fef2f2; color: #ef4444; }
+
+    .bl-empty, .bl-nomatch { padding: 56px 24px; border: 2px dashed #cbd5e1; border-radius: 16px; background: var(--white); color: var(--text-muted); text-align: center; }
+    .bl-empty i { display: block; margin-bottom: 14px; color: var(--primary); font-size: 36px; }
+    .bl-empty h2 { margin-bottom: 6px; color: #0f172a; font-size: 20px; }
+    .bl-empty .bl-new { margin-top: 18px; }
+
+    @media (max-width: 900px) {
+        .bl-row { flex-wrap: wrap; }
+        .bl-cover { flex-basis: 120px; }
+        .bl-body { flex-basis: 200px; }
+        .bl-actions { width: 100%; justify-content: flex-end; }
+    }
+    @media (max-width: 560px) {
+        .bl-cover { flex-basis: 100%; }
+        .bl-cover--empty { aspect-ratio: auto; min-height: 96px; }
+        .bl-body { flex-basis: 100%; }
+        .bl-tabs { width: 100%; }
+        .bl-tab { flex: 1; justify-content: center; padding: 8px 6px; }
+        .bl-search { flex-basis: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set published_count = posts|selectattr('status', 'equalto', 'published')|list|length %}
+<div class="bl">
+    <div class="bl-top">
+        <div>
+            <h1>Manage Blog</h1>
+            <p>Write, edit and publish articles for your store.</p>
+        </div>
+        <div class="bl-top-actions">
+            <a href="{{ url_for('blog_admin.page_options') }}" class="bl-btn"><i class="fa-solid fa-sliders"></i> Page Settings</a>
+            <a href="{{ url_for('blog_admin.create') }}" class="bl-new"><i class="fa-solid fa-plus"></i> New Post</a>
+        </div>
+    </div>
+
+    {% if not posts %}
+    <div class="bl-empty">
+        <i class="fa-solid fa-newspaper"></i>
+        <h2>No posts yet</h2>
+        <p>Write your first article to start the blog.</p>
+        <a href="{{ url_for('blog_admin.create') }}" class="bl-new"><i class="fa-solid fa-plus"></i> New Post</a>
+    </div>
+    {% else %}
+    <div class="bl-tools">
+        <div class="bl-tabs" role="group" aria-label="Filter by status">
+            <button type="button" class="bl-tab" data-filter="all" aria-pressed="true">All <span>{{ posts|length }}</span></button>
+            <button type="button" class="bl-tab" data-filter="published" aria-pressed="false">Published <span>{{ published_count }}</span></button>
+            <button type="button" class="bl-tab" data-filter="draft" aria-pressed="false">Drafts <span>{{ posts|length - published_count }}</span></button>
+        </div>
+        <label class="bl-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" id="blSearch" placeholder="Search by title or category" aria-label="Search posts">
+        </label>
+    </div>
+
+    <div class="bl-list">
+        {% for post in posts %}
+        {% set edit_url = url_for('blog_admin.edit', post_id=post.id) %}
+        {% set is_live = post.status == 'published' %}
+        <article class="bl-row" data-status="{{ post.status }}" data-search="{{ (post.title ~ ' ' ~ (post.category or ''))|lower }}">
+            {% if post.cover_image %}
+            <a href="{{ edit_url }}" class="bl-cover" aria-label="Edit {{ post.title }}">
+                <img src="{{ blog_image(post.cover_image, 360) }}" alt="" loading="lazy">
+            </a>
+            {% else %}
+            <a href="{{ edit_url }}" class="bl-cover bl-cover--empty">
+                <i class="fa-solid fa-image"></i> Add cover
+            </a>
+            {% endif %}
+
+            <div class="bl-body">
+                <a href="{{ edit_url }}" class="bl-title">{{ post.title }}</a>
+                {% if post.excerpt %}<p class="bl-excerpt">{{ post.excerpt }}</p>{% endif %}
+                <div class="bl-meta">
+                    <span class="bl-badge {% if is_live %}is-live{% endif %}">{{ post.status|capitalize }}</span>
+                    {% if post.category %}<span class="bl-chip">{{ post.category }}</span>{% endif %}
+                    <span><i class="fa-regular fa-calendar"></i>{{ 'Published' if is_live else 'Created' }} {{ ((post.published_at if is_live else none) or post.created_at).strftime('%d %b %Y') }}</span>
+                    <span><i class="fa-regular fa-clock"></i>{{ blog_read_minutes(post.content) }} min read</span>
+                </div>
+            </div>
+
+            <div class="bl-actions">
+                {% if is_live %}
+                <a class="bl-btn" href="{{ url_for('blog.post', slug=post.slug) }}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i> View</a>
+                {% endif %}
+                <a class="bl-btn" href="{{ edit_url }}"><i class="fa-solid fa-pen"></i> Edit</a>
+                <form method="POST" action="{{ url_for('blog_admin.delete', post_id=post.id) }}" onsubmit='event.preventDefault(); openDeleteModal({{ post.title|tojson }}, this)'>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="bl-btn bl-btn--delete" aria-label="Delete {{ post.title }}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    <p class="bl-nomatch" id="blNoMatch" hidden>No posts match this filter.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+(() => {
+    const search = document.getElementById('blSearch');
+    if (!search) return;
+
+    const tabs = document.querySelectorAll('.bl-tab');
+    const rows = document.querySelectorAll('.bl-row');
+    const noMatch = document.getElementById('blNoMatch');
+    let filter = 'all';
+
+    const update = () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach((row) => {
+            const show = (filter === 'all' || row.dataset.status === filter)
+                && row.dataset.search.includes(query);
+            row.hidden = !show;
+            if (show) visible += 1;
+        });
+        noMatch.hidden = visible > 0;
+    };
+
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+        filter = tab.dataset.filter;
+        tabs.forEach((other) => other.setAttribute('aria-pressed', String(other === tab)));
+        update();
+    }));
+    search.addEventListener('input', update);
+})();
+{% endblock %}

@@ -1,8 +1,20 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name <store-domain>;
-    return 301 https://$host$request_uri;
+    server_name <store-domain> www.<store-domain>;
+    return 301 https://<store-domain>$request_uri;
+}
+
+# Send www to the single public address (the certificate must cover both names).
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name www.<store-domain>;
+
+    ssl_certificate /etc/letsencrypt/live/<store-domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<store-domain>/privkey.pem;
+
+    return 301 https://<store-domain>$request_uri;
 }
 
 server {

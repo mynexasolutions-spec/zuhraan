@@ -14,6 +14,7 @@
         <li><a href="{{ url_for('main.index') }}">Home</a></li>
         <li><a href="{{ url_for('main.shop') }}">Shop</a></li>
         <li><a href="{{ url_for('main.about') }}">About</a></li>
+        <li><a href="{{ url_for('blog.index') }}" {% if request.blueprint == 'blog' %}class="is-active" aria-current="page"{% endif %}>Blog</a></li>
         <li><a href="{{ url_for('main.contact') }}">Contact</a></li>
     </ul>
     <div class="nav-icons">
@@ -35,7 +36,7 @@
             </svg>
             <span id="cartCount" class="cart-count" {% if not cart_count %}hidden{% endif %}>{{ cart_count }}</span>
         </a>
-        <a href="{{ url_for('main.account') }}" class="account-link">
+        <a href="{{ url_for('main.account' if current_user.is_authenticated else 'main.login') }}" class="account-link" aria-label="Your account">
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
@@ -63,6 +64,7 @@
         <li><a href="{{ url_for('main.shop') }}">Shop</a></li>
         <li><a href="{{ url_for('main.cart') }}">Cart</a></li>
         <li><a href="{{ url_for('main.about') }}">About Us</a></li>
+        <li><a href="{{ url_for('blog.index') }}">Blog</a></li>
         <li><a href="{{ url_for('main.contact') }}">Contact Us</a></li>
     </ul>
     

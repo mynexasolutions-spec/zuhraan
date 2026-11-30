@@ -37,6 +37,13 @@ The administrative interface gives complete control over the store's operations.
 - On an existing Supabase database, run `migrations/20261030_payment_shipping_settings.sql` once before using the new settings.
 - Run `migrations/20261031_order_confirmation.sql` to add the checkout idempotency key used to prevent duplicate orders.
 
+### 8. Blog
+- Write posts under **Blog** in the admin sidebar. Only **Published** posts appear on `/blog`.
+- Cover images are shown in **3:2** (best fit 1500 × 1000 px, JPG/PNG/WebP up to 10 MB); other ratios are cropped.
+- Each post can set its highlighted title word, publish date, key takeaway, category (existing or new), related articles and in-article images.
+- **Blog > Page Settings** controls the list page banner (text and image), its topic boxes, the "coming soon" message, search titles, the share buttons, the "more articles" section, the follow card and the bottom banner (wording, links, images, show/hide).
+- On an existing Supabase database, run `migrations/20261130_blog_posts.sql` and then `migrations/20261130_blog_posts_customization.sql` **before** restarting with this version.
+
 ---
 
 ## 💻 Tech Stack & Deployment Security

@@ -1,0 +1,342 @@
+{% extends 'admin/base.html' %}
+
+{% macro money(value) -%}&#8377;{{ "{:,.2f}".format(value or 0) }}{%- endmacro %}
+
+{% block head %}
+{% include 'admin/_order_styles.html' %}
+<style>
+    .od-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .od-quick .od-next { margin-left: auto; }
+
+    .od-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 14px; padding: 16px 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; list-style: none; }
+    .od-steps li { position: relative; color: #94a3b8; font-size: 12.5px; font-weight: 600; text-align: center; }
+    .od-steps li::before { content: ''; display: block; position: relative; z-index: 1; width: 14px; height: 14px; margin: 0 auto 7px; border-radius: 50%; background: #e2e8f0; }
+    .od-steps li + li::after { content: ''; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: #e2e8f0; }
+    .od-steps li.is-done { color: #0f172a; }
+    .od-steps li.is-done::before, .od-steps li.is-done + li.is-done::after { background: var(--primary); }
+    .od-cancelled { margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; background: #fee2e2; color: #991b1b; font-weight: 600; }
+
+    .od-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .od-panel { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+    .od-panel h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: #0f172a; font-size: 15px; font-weight: 600; }
+    .od-panel h2 i { color: var(--primary); }
+    .od-panel h2 .od-badge { margin-left: auto; }
+    .od-panel p { line-height: 1.55; }
+
+    .od-edit { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+    .od-edit summary { padding: 13px 18px; color: var(--primary); font-weight: 600; cursor: pointer; }
+    .od-edit form { padding: 0 18px 18px; }
+    .od-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .od-fields--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .od-label { display: block; margin-bottom: 4px; color: #475569; font-size: 12.5px; font-weight: 600; }
+    .od-field { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; font-family: inherit; font-size: 14px; }
+    .od-field:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    .od-item { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid #eef2f7; }
+    .od-item img, .od-noimage { width: 54px; height: 54px; border: 1px solid var(--border); border-radius: 10px; object-fit: cover; }
+    .od-noimage { display: grid; place-items: center; background: #eff6ff; color: var(--primary); }
+    .od-totals { display: grid; gap: 6px; max-width: 340px; margin: 12px 0 0 auto; }
+    .od-totals div { display: flex; justify-content: space-between; gap: 16px; color: var(--text-muted); font-size: 14px; }
+    .od-totals div:last-child { padding-top: 8px; border-top: 1px solid var(--border); color: #0f172a; font-size: 16px; font-weight: 700; }
+
+    .od-manage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; margin-top: 14px; }
+    .od-stack { display: grid; gap: 10px; }
+    .od-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+    .od-dialog { width: min(440px, 92vw); margin: auto; padding: 24px; border: 0; border-radius: 16px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, 0.5); font-size: 15px; }
+    .od-dialog::backdrop { background: rgba(15, 23, 42, 0.6); }
+    .od-dialog h3 { margin-bottom: 8px; color: #0f172a; font-size: 19px; }
+    .od-dialog p { margin-bottom: 20px; color: var(--text-muted); line-height: 1.55; }
+    .od-dialog div { display: flex; justify-content: flex-end; gap: 10px; }
+
+    #printArea { display: none; }
+    @media print {
+        body.printing { display: block; background: #fff; }
+        body.printing > *:not(#printArea) { display: none !important; }
+        body.printing #printArea { display: block; padding: 24px; color: #000; font-size: 13px; }
+        .slip-head { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 2px solid #000; }
+        .slip-head h1 { font-size: 22px; }
+        .slip-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 18px 0; line-height: 1.6; }
+        .slip table { width: 100%; border-collapse: collapse; }
+        .slip th, .slip td { padding: 8px; border: 1px solid #999; text-align: left; }
+        .slip-collect { margin-top: 18px; padding: 12px; border: 2px solid #000; font-size: 17px; font-weight: 700; text-align: center; }
+    }
+
+    @media (max-width: 1100px) {
+        .od-grid, .od-manage { grid-template-columns: minmax(0, 1fr); }
+        .od-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+        .od-quick .od-btn { flex: 1 1 calc(50% - 8px); }
+        .od-quick .od-next { margin-left: 0; flex-basis: 100%; }
+        .od-quick .od-next .od-btn { width: 100%; }
+        .od-fields, .od-fields--two { grid-template-columns: minmax(0, 1fr); }
+        .od-item { grid-template-columns: 46px minmax(0, 1fr); }
+        .od-item img, .od-noimage { width: 46px; height: 46px; }
+        .od-item > strong { grid-column: 2; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set paid = view.paid %}
+<div class="od">
+    <div class="od-top">
+        <div>
+            <h1>Order #{{ order.id }} <span class="od-badge od-badge--{{ order.status }}">{{ order.status }}</span></h1>
+            <p>{{ view.placed.strftime('%d %b %Y, %I:%M %p') ~ ' IST' if view.placed else 'Date not recorded' }} &middot; {{ money(order.total_amount) }}</p>
+        </div>
+        <a href="{{ url_for('admin.manage_orders') }}" class="od-btn"><i class="fa-solid fa-list"></i> All Orders</a>
+    </div>
+
+    <div class="od-quick">
+        {% if view.phone %}
+        <a class="od-btn" href="tel:+{{ view.phone }}"><i class="fa-solid fa-phone"></i> Call</a>
+        <a class="od-btn" target="_blank" rel="noopener noreferrer"
+            href="https://wa.me/{{ view.phone }}?text={{ ('Hello ' ~ (order.customer_name or '') ~ ', this is Zuhraan about your order #' ~ order.id ~ '.')|urlencode }}"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+        {% endif %}
+        {% if order.customer_email %}
+        <a class="od-btn" href="mailto:{{ order.customer_email|urlencode }}?subject={{ ('Your Zuhraan order #' ~ order.id)|urlencode }}"><i class="fa-solid fa-envelope"></i> Email</a>
+        {% endif %}
+        <button type="button" class="od-btn" id="odCopy" data-copy="{{ [order.customer_name or '', view.address, order.customer_phone or '']|select|join('\n') }}"><i class="fa-solid fa-copy"></i> Copy address</button>
+        <button type="button" class="od-btn" id="odPrint"><i class="fa-solid fa-print"></i> Packing slip</button>
+
+        {% if view.next_status %}
+        <form class="od-next" action="{{ url_for('admin.update_order_status', order_id=order.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="{{ view.next_status }}">
+            <button class="od-btn od-btn--primary" type="submit"><i class="fa-solid fa-circle-check"></i> Mark as {{ view.next_status }}</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if order.status == 'cancelled' %}
+    <p class="od-cancelled"><i class="fa-solid fa-ban"></i> This order is cancelled.</p>
+    {% else %}
+    {% set steps = ['pending', 'processing', 'shipped', 'delivered'] %}
+    {% set reached = steps.index(order.status) if order.status in steps else -1 %}
+    <ol class="od-steps">
+        {% for step in ['Placed', 'Processing', 'Shipped', 'Delivered'] %}
+        <li class="{% if loop.index0 <= reached %}is-done{% endif %}">{{ step }}</li>
+        {% endfor %}
+    </ol>
+    {% endif %}
+
+    <div class="od-grid">
+        <section class="od-panel">
+            <h2><i class="fa-solid fa-user"></i> Customer and address</h2>
+            <p><strong>{{ order.customer_name or 'Name not provided' }}</strong></p>
+            <p class="od-muted">{{ order.customer_phone or 'Phone not provided' }}</p>
+            <p class="od-muted">{{ order.customer_email or 'Email not provided' }}</p>
+            <p>{{ view.address or 'Address not provided' }}</p>
+        </section>
+
+        <section class="od-panel">
+            <h2><i class="fa-solid fa-credit-card"></i> Payment <span class="od-badge od-badge--{{ 'paid' if paid else 'unpaid' }}">{{ order.payment_status }}</span></h2>
+            <p><strong>{{ view.method }}</strong></p>
+            {% if view.is_cod and not paid and order.status not in ['cancelled', 'delivered'] %}<p>Collect {{ money(order.total_amount) }} on delivery.</p>{% endif %}
+            {% if order.razorpay_payment_id %}<p class="od-muted">Razorpay payment: {{ order.razorpay_payment_id }}</p>{% endif %}
+            {% if order.gokwik_transaction_id %}<p class="od-muted">GoKwik transaction: {{ order.gokwik_transaction_id }}</p>{% endif %}
+            {% if order.payment_method == 'razorpay' and not paid %}
+            <form style="margin-top: 12px;" action="{{ url_for('admin.reconcile_order_payment', order_id=order.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="od-btn" type="submit"><i class="fa-solid fa-rotate"></i> Reconcile Razorpay payment</button>
+            </form>
+            {% endif %}
+        </section>
+
+        <section class="od-panel">
+            <h2><i class="fa-solid fa-truck"></i> Delivery</h2>
+            <p><strong>{{ order.shipping_provider or 'Courier not assigned' }}</strong></p>
+            <p class="od-muted">AWB: {{ order.awb_number or 'Not assigned' }}</p>
+            <p class="od-muted">Shipment status: {{ order.shipping_status or 'Not created' }}</p>
+            {% if view.tracked_at %}<p class="od-muted">Updated {{ view.tracked_at.strftime('%d %b %Y, %I:%M %p') }}</p>{% endif %}
+        </section>
+    </div>
+
+    {% if order.status not in ['cancelled', 'delivered'] %}
+    <details class="od-edit">
+        <summary><i class="fa-solid fa-pen"></i> Edit customer and delivery details</summary>
+        <form action="{{ url_for('admin.update_order_details', order_id=order.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if order.awb_number %}<p class="od-muted" style="margin-bottom: 10px;">A shipment already has an AWB. Saving here updates the store only, not the courier.</p>{% endif %}
+            <div class="od-fields">
+                {% for field, label, required in [
+                    ('customer_name', 'Name', true), ('customer_phone', 'Phone', true), ('customer_email', 'Email', true),
+                    ('address_line1', 'Address line 1', true), ('address_line2', 'Address line 2', false), ('city', 'City', true),
+                    ('state', 'State', true), ('pincode', 'Pincode', true), ('country', 'Country', false)] %}
+                <label><span class="od-label">{{ label }}</span>
+                    <input class="od-field" name="{{ field }}" type="{{ 'email' if field == 'customer_email' else 'text' }}" value="{{ order[field] or '' }}" {% if required %}required{% endif %}>
+                </label>
+                {% endfor %}
+            </div>
+            <button class="od-btn od-btn--primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save details</button>
+        </form>
+    </details>
+    {% endif %}
+
+    <section class="od-panel">
+        <h2><i class="fa-solid fa-bag-shopping"></i> Items{% if order.coupon_id %} <span class="od-badge od-badge--paid">Coupon applied</span>{% endif %}</h2>
+        {% for line in view.lines %}
+        <div class="od-item">
+            {% if line.image %}
+            <img src="{{ get_image_url(line.image) }}" alt="" loading="lazy">
+            {% else %}
+            <span class="od-noimage"><i class="fa-solid fa-box"></i></span>
+            {% endif %}
+            <div>
+                <p><strong>{{ line.name }}</strong></p>
+                <p class="od-muted">Quantity {{ line.quantity }}{% if line.size %} &middot; {{ line.size }}{% endif %} &middot; {{ money(line.price) }} each</p>
+            </div>
+            <strong>{{ money(line.amount) }}</strong>
+        </div>
+        {% endfor %}
+        <div class="od-totals">
+            <div><span>Items subtotal</span><strong>{{ money(view.subtotal) }}</strong></div>
+            {% if view.discount > 0.005 %}<div><span>Discount</span><strong>-{{ money(view.discount) }}</strong></div>{% endif %}
+            <div><span>Shipping</span><strong>{% if order.shipping_charges %}{{ money(order.shipping_charges) }}{% else %}Free{% endif %}</strong></div>
+            <div><span>Order total</span><strong>{{ money(order.total_amount) }}</strong></div>
+        </div>
+    </section>
+
+    <div class="od-manage">
+        <section class="od-panel">
+            <h2><i class="fa-solid fa-sliders"></i> Update status</h2>
+            <form class="od-stack" id="odStatusForm" action="{{ url_for('admin.update_order_status', order_id=order.id) }}" method="POST"
+                {% if order.status != 'cancelled' %}data-confirm-cancel{% endif %}>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>
+                    <span class="od-label">Order status</span>
+                    <select class="od-field" name="status">
+                        <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="processing" {% if order.status == 'processing' %}selected{% endif %}>Processing</option>
+                        <option value="shipped" {% if order.status == 'shipped' %}selected{% endif %} {% if view.carrier_locked %}disabled{% endif %}>Shipped</option>
+                        <option value="delivered" {% if order.status == 'delivered' %}selected{% endif %} {% if view.carrier_locked %}disabled{% endif %}>Delivered</option>
+                        <option value="cancelled" {% if order.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </label>
+                <div class="od-fields od-fields--two" style="margin-bottom: 0;">
+                    <label><span class="od-label">Shipping provider</span>
+                        <input class="od-field" name="shipping_provider" value="{{ order.shipping_provider or '' }}" placeholder="Courier company"></label>
+                    <label><span class="od-label">AWB / tracking number</span>
+                        <input class="od-field" name="awb_number" value="{{ order.awb_number or '' }}" placeholder="AWB number"></label>
+                </div>
+                {% if ithink_enabled %}<p class="od-muted">iThink can assign these automatically. Use these fields as a manual fallback when a courier or AWB must be assigned by the admin.</p>{% endif %}
+                <button class="od-btn od-btn--primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save status</button>
+            </form>
+        </section>
+
+        <section class="od-panel">
+            <h2><i class="fa-solid fa-truck-fast"></i> iThink Logistics
+                <span class="od-badge">{{ order.shipping_status or ('Not created' if not order.shipping_order_reference else 'Created') }}</span></h2>
+            {% if ithink_enabled or order.shipping_order_reference %}
+                {% if order.awb_number %}
+                <div class="od-row">
+                    {% if order.shipping_tracking_url and order.shipping_tracking_url.startswith(('https://', 'http://')) %}
+                    <a class="od-btn" href="{{ order.shipping_tracking_url }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-location-dot"></i> Track</a>
+                    {% endif %}
+                    <form action="{{ url_for('admin.refresh_ithink_tracking', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="od-btn" type="submit"><i class="fa-solid fa-rotate"></i> Refresh tracking</button>
+                    </form>
+                </div>
+                {% endif %}
+                {% if ithink_enabled and not order.awb_number and order.status not in ['cancelled', 'delivered'] %}
+                <form class="od-stack" action="{{ url_for('admin.create_ithink_shipment', order_id=order.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="od-fields od-fields--two" style="margin-bottom: 0;">
+                        <label><span class="od-label">Weight (kg)</span><input class="od-field" type="number" min="0.01" step="0.01" name="weight" value="{{ ithink_defaults.weight }}" required></label>
+                        <label><span class="od-label">Length (cm)</span><input class="od-field" type="number" min="0.1" step="0.1" name="length" value="{{ ithink_defaults.length }}" required></label>
+                        <label><span class="od-label">Width (cm)</span><input class="od-field" type="number" min="0.1" step="0.1" name="width" value="{{ ithink_defaults.width }}" required></label>
+                        <label><span class="od-label">Height (cm)</span><input class="od-field" type="number" min="0.1" step="0.1" name="height" value="{{ ithink_defaults.height }}" required></label>
+                    </div>
+                    <button class="od-btn od-btn--primary" type="submit"><i class="fa-solid fa-truck-fast"></i> Create shipment &amp; assign AWB</button>
+                </form>
+                {% endif %}
+            {% else %}
+                <p class="od-muted">iThink Logistics is disabled in the server environment.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <dialog class="od-dialog" id="odCancelDialog">
+        <h3>Cancel this order?</h3>
+        <p>Order #{{ order.id }} will be cancelled and its stock restored. A cancelled order cannot be reopened.</p>
+        <div>
+            <button type="button" class="od-btn" value="keep">Keep order</button>
+            <button type="button" class="od-btn od-btn--danger" value="cancel">Cancel order</button>
+        </div>
+    </dialog>
+
+    <template id="odSlip">
+        <div class="slip">
+            <div class="slip-head">
+                <div><h1>Zuhraan Perfumes</h1><p>Packing slip</p></div>
+                <div><strong>Order #{{ order.id }}</strong><p>{{ view.placed.strftime('%d %b %Y') if view.placed else '' }}</p></div>
+            </div>
+            <div class="slip-columns">
+                <div><strong>Ship to</strong><p>{{ order.customer_name or '' }}</p><p>{{ view.address }}</p><p>{{ order.customer_phone or '' }}</p></div>
+                <div><strong>Shipment</strong><p>Courier: {{ order.shipping_provider or '-' }}</p><p>AWB: {{ order.awb_number or '-' }}</p><p>Payment: {{ view.method }} ({{ order.payment_status }})</p></div>
+            </div>
+            <table>
+                <tr><th>Product</th><th>Size</th><th>Qty</th><th>Amount</th></tr>
+                {% for line in view.lines %}
+                <tr><td>{{ line.name }}</td><td>{{ line.size or '-' }}</td><td>{{ line.quantity }}</td><td>{{ money(line.amount) }}</td></tr>
+                {% endfor %}
+                {% if view.discount > 0.005 %}<tr><td colspan="3">Discount</td><td>-{{ money(view.discount) }}</td></tr>{% endif %}
+                <tr><td colspan="3">Shipping</td><td>{{ money(order.shipping_charges) }}</td></tr>
+                <tr><td colspan="3"><strong>Order total</strong></td><td><strong>{{ money(order.total_amount) }}</strong></td></tr>
+            </table>
+            {% if order.status == 'cancelled' %}<p class="slip-collect">CANCELLED ORDER - DO NOT SHIP</p>
+            {% elif view.is_cod and not paid %}<p class="slip-collect">Cash on Delivery: collect {{ money(order.total_amount) }}</p>
+            {% elif paid %}<p class="slip-collect">Prepaid: nothing to collect</p>
+            {% else %}<p class="slip-collect">PAYMENT NOT CONFIRMED</p>{% endif %}
+        </div>
+    </template>
+</div>
+{% endblock %}
+
+{% block scripts %}
+(() => {
+    const copy = document.getElementById('odCopy');
+    copy.addEventListener('click', async () => {
+        const label = copy.innerHTML;
+        try {
+            await navigator.clipboard.writeText(copy.dataset.copy);
+            copy.textContent = 'Copied';
+        } catch (error) {
+            copy.textContent = 'Copy is blocked';
+        }
+        setTimeout(() => { copy.innerHTML = label; }, 1600);
+    });
+
+    const printArea = document.createElement('div');
+    printArea.id = 'printArea';
+    document.body.append(printArea);
+    document.getElementById('odPrint').addEventListener('click', () => {
+        printArea.replaceChildren(document.getElementById('odSlip').content.cloneNode(true));
+        document.body.classList.add('printing');
+        window.print();
+    });
+    window.addEventListener('afterprint', () => {
+        document.body.classList.remove('printing');
+        printArea.replaceChildren();
+    });
+
+    // Cancelling restores stock and cannot be undone, so ask first.
+    const form = document.getElementById('odStatusForm');
+    const dialog = document.getElementById('odCancelDialog');
+    form.addEventListener('submit', (event) => {
+        if (form.hasAttribute('data-confirm-cancel') && form.elements.status.value === 'cancelled') {
+            event.preventDefault();
+            dialog.showModal();
+        }
+    });
+    dialog.addEventListener('click', (event) => {
+        const choice = event.target.closest('button')?.value;
+        if (!choice) return;
+        dialog.close();
+        if (choice === 'cancel') form.submit();
+    });
+})();
+{% endblock %}

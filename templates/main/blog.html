@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% from 'components/blog_card.html' import blog_card %}
+{% from 'components/blog_icons.html' import icon, category_icon %}
+
+{# Wording, images and links are edited under Admin > Blog > Page Settings. #}
+{% block title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
+{% block description %}{{ blog_page.list_seo_description }}{% endblock %}
+{% block og_title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
+{% block og_description %}{{ blog_page.list_seo_description }}{% endblock %}
+{% block twitter_title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
+{% block twitter_description %}{{ blog_page.list_seo_description }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
+{% endblock %}
+
+{% block body_class %}blog-listing{% endblock %}
+
+{% macro category_filters(categories, active_category) %}
+<div class="blog-filters">
+    <a href="{{ url_for('blog.index', _anchor='articles') }}" class="blog-pill {% if not active_category %}is-active{% endif %}">{{ icon('grid') }}All Articles</a>
+    {% for name in categories %}
+    <a href="{{ url_for('blog.index', category=name, _anchor='articles') }}" class="blog-pill {% if active_category == name %}is-active{% endif %}">{{ category_icon(name) }}{{ name }}</a>
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% block content %}
+{# No posts to list. A failed database query (pagination is none) is a separate state. #}
+{% set show_soon = pagination is not none and not pagination.items %}
+<section class="journal-hero">
+    <svg class="journal-smoke" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M205 420C150 345 250 300 200 230S60 185 85 115S205 70 165 5" />
+        <path d="M235 400C195 330 285 270 215 200S110 160 140 100S230 55 215 25" />
+        <path d="M170 380C120 310 190 255 130 205S25 150 60 80" />
+    </svg>
+
+    <div class="journal-copy">
+        {% if blog_page.hero_kicker %}
+        <span class="journal-kicker">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19.500 7.500a2.1 2.1 0 0 0-3-3L5 16l-1 4z" /><path d="M14.500 6.500l3 3" /></svg>
+            {{ blog_page.hero_kicker }}
+        </span>
+        {% endif %}
+        <h1>{{ blog_page.hero_heading_before }}{% if blog_page.hero_highlight %} <em>{{ blog_page.hero_highlight }}</em>{% endif %} {{ blog_page.hero_heading_after }}</h1>
+        {% if blog_page.hero_text %}<p>{{ blog_page.hero_text }}</p>{% endif %}
+        {% if blog_page.hero_button_label %}
+        <a href="#articles" class="journal-btn">{{ blog_page.hero_button_label }}</a>
+        {% endif %}
+
+        {% if blog_page.topics_show %}
+        <div class="journal-topics">
+            {% for number, topic_icon in [('1', 'book'), ('2', 'leaf'), ('3', 'flask')] %}
+            {% set topic_title = blog_page['topic_' ~ number ~ '_title'] %}
+            {% set topic_text = blog_page['topic_' ~ number ~ '_text'] %}
+            {% if topic_title %}
+            <a href="{{ url_for('blog.index', category=blog_page['topic_' ~ number ~ '_category'] or none, _anchor='articles') }}" class="journal-topic">
+                <span class="journal-topic-icon">{{ icon(topic_icon) }}</span>
+                <span><strong>{{ topic_title }}</strong>{% if topic_text %}<small>{{ topic_text }}</small>{% endif %}</span>
+            </a>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if blog_page.hero_image %}
+    <img class="journal-bottle is-custom" src="{{ blog_page.hero_image }}" alt="{{ blog_page.hero_image_alt }}" fetchpriority="high">
+    {% else %}
+    <img class="journal-bottle" src="{{ url_for('static', filename='images/blog/hero_bottle.webp') }}"
+        alt="{{ blog_page.hero_image_alt }}" width="1300" height="926" fetchpriority="high">
+    {% endif %}
+
+    {% if not show_soon %}
+    <svg class="journal-wave" viewBox="0 0 1672 70" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 58C90 38 200 32 340 33C600 35 760 42 960 37C1170 31 1270 8 1450 7C1560 7 1630 17 1672 25V70H0Z" />
+    </svg>
+    {% endif %}
+</section>
+
+{% if show_soon %}
+<section class="journal-soon" id="articles">
+    <svg class="journal-soon-edge journal-soon-edge--top" viewBox="0 0 2000 50" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 32C100 14 220 0 340 1C520 2 720 38 960 38H1040C1200 40 1300 38 1420 32C1560 22 1700 0 1820 1C1890 2 1950 8 2000 16V50H0Z" />
+    </svg>
+    <svg class="journal-soon-notch" viewBox="0 0 150 46" aria-hidden="true">
+        <path d="M0 46C34 46 28 0 75 0S116 46 150 46Z" />
+    </svg>
+    <span class="journal-soon-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3 5v14c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v14M6 9c1.500 0 2.500.2 3.500.7M6 12.500c1.500 0 2.500.2 3.500.7M18 9c-1.500 0-2.500.2-3.500.7M18 12.500c-1.500 0-2.500.2-3.500.7" /></svg>
+    </span>
+
+    <div class="journal-soon-body">
+        {% if blog_page.soon_heading %}<h2>{{ blog_page.soon_heading }}</h2>{% endif %}
+        {% if blog_page.soon_text %}<p>{{ blog_page.soon_text }}</p>{% endif %}
+        {% if blog_page.soon_label %}
+        <div class="journal-soon-tag">
+            <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a1.500 1.500 0 0 0-1.500 1.500v.7C7.800 4.900 6 7.300 6 10.200V15l-2 3v1h16v-1l-2-3v-4.800c0-2.9-1.800-5.300-4.500-6v-.7A1.500 1.500 0 0 0 12 2zM9.500 20a2.500 2.500 0 0 0 5 0z" /></svg>
+                {{ blog_page.soon_label }}
+            </span>
+        </div>
+        {% endif %}
+
+        {# Lets a visitor leave an empty category when other categories have posts. #}
+        {% if categories %}
+        {{ category_filters(categories, active_category) }}
+        {% endif %}
+    </div>
+
+    <svg class="journal-soon-edge journal-soon-edge--bottom" viewBox="0 0 2000 50" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 45C100 28 220 13 380 14C620 15 820 28 1060 28C1340 28 1600 3 1820 3C1890 3 1950 12 2000 22V50H0Z" />
+    </svg>
+</section>
+{% else %}
+<section class="blog-wrap {% if pagination is none %}blog-wrap--empty{% endif %}" id="articles">
+    {% if categories|length > 1 or active_category %}
+    {{ category_filters(categories, active_category) }}
+    {% endif %}
+
+    {% if pagination is none %}
+    <p class="blog-empty">Articles are unavailable right now. Please try again shortly.</p>
+    {% else %}
+    <div class="blog-grid">
+        {% for post in pagination.items %}
+        {{ blog_card(post) }}
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <div class="blog-pagination">
+        {% if pagination.has_prev %}
+        <a class="blog-pill" href="{{ url_for('blog.index', category=active_category or none, page=pagination.prev_num, _anchor='articles') }}">Newer</a>
+        {% endif %}
+        <span class="blog-meta">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        {% if pagination.has_next %}
+        <a class="blog-pill" href="{{ url_for('blog.index', category=active_category or none, page=pagination.next_num, _anchor='articles') }}">Older</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}
+</section>
+{% endif %}
+
+{% include 'components/blog_cta.html' %}
+
+<script>
+    (() => {
+        // The header blends into the hero until the page is scrolled.
+        const header = document.querySelector('body > nav');
+        const update = () => header.classList.toggle('is-top', window.scrollY < 8);
+        window.addEventListener('scroll', update, { passive: true });
+        update();
+
+        // On phones the categories scroll sideways, so bring the selected one into view.
+        const selected = document.querySelector('.blog-filters .is-active');
+        if (selected) {
+            const row = selected.parentElement;
+            row.scrollLeft = selected.offsetLeft - row.offsetLeft - 16;
+        }
+
+        // Bookmarks are remembered only in this browser.
+        const KEY = 'zuhraanBlogBookmarks';
+        let saved = [];
+        try {
+            const stored = JSON.parse(localStorage.getItem(KEY));
+            if (Array.isArray(stored)) saved = stored;
+        } catch (error) { /* Storage can be blocked; the page still works. */ }
+        document.querySelectorAll('[data-save]').forEach((button) => {
+            const id = button.dataset.save;
+            button.setAttribute('aria-pressed', String(saved.includes(id)));
+            button.addEventListener('click', () => {
+                const add = !saved.includes(id);
+                saved = add ? [...saved, id] : saved.filter((item) => item !== id);
+                button.setAttribute('aria-pressed', String(add));
+                try {
+                    localStorage.setItem(KEY, JSON.stringify(saved));
+                } catch (error) { /* Kept until the page is closed. */ }
+                window.showToast(add ? 'Bookmarked on this device.' : 'Bookmark removed.', 'success');
+            });
+        });
+    })();
+</script>
+{% endblock %}

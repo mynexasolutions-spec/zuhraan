@@ -1,23 +1,24 @@
 <footer class="premium-footer">
     <div class="footer-grid">
         <div class="footer-brand">
-            <img src="{{ url_for('static', filename='images/logo/About_without_logo.png') }}" alt="Zuhraan Perfumes" class="footer-logo-img">
+            <img src="{{ url_for('static', filename='images/logo/About_without_logo.png') }}" alt="Zuhraan Perfumes" class="footer-logo-img" width="250" height="155" loading="lazy">
             <p class="footer-text-below-logo">Zuhraan was built on a simple vision - to prepare every product with care and deliver it with confidence.</p>
             <p class="footer-desc">Creating premium scents that make an impression. Discover quality, elegance, and charm.</p>
         </div>
         
         <div class="footer-links-col">
-            <h4 class="footer-title">Explore</h4>
+            <h2 class="footer-title">Explore</h2>
             <ul>
                 <li><a href="{{ url_for('main.index') }}">Home</a></li>
                 <li><a href="{{ url_for('main.shop') }}">Shop All</a></li>
                 <li><a href="{{ url_for('main.about') }}">Our Story</a></li>
+                <li><a href="{{ url_for('blog.index') }}">Blog</a></li>
                 <li><a href="{{ url_for('main.contact') }}">Contact Us</a></li>
             </ul>
         </div>
         
         <div class="footer-links-col">
-            <h4 class="footer-title">Legal & Policies</h4>
+            <h2 class="footer-title">Legal & Policies</h2>
             <ul>
                 <li><a href="{{ url_for('main.privacy') }}">Privacy Policy</a></li>
                 <li><a href="{{ url_for('main.terms') }}">Terms & Conditions</a></li>
@@ -27,10 +28,10 @@
         </div>
         
         <div class="footer-contact">
-            <h4 class="footer-title">Contact</h4>
+            <h2 class="footer-title">Contact</h2>
             <p>
                 <a href="mailto:info@zuhraanofficial.com" class="footer-contact-link">
-                    <img src="{{ url_for('static', filename='images/logo/email.png') }}" alt="Email" class="footer-contact-icon">
+                    <img src="{{ url_for('static', filename='images/logo/email.png') }}" alt="Email" class="footer-contact-icon" width="24" height="24" loading="lazy">
                     <span>info@zuhraanofficial.com</span>
                 </a>
             </p>
@@ -38,7 +39,7 @@
                 <a href="https://www.instagram.com/zuhraanofficial?stkn=emVhN3gzanZkZ2pi&utm_source=qr"
                     target="_blank" rel="noopener noreferrer" class="footer-contact-link">
                     <img src="{{ url_for('static', filename='images/logo/instagram.png') }}" alt="Instagram"
-                        class="footer-contact-icon">
+                        class="footer-contact-icon" width="24" height="24" loading="lazy">
                     <span>@zuhraanofficial</span>
                 </a>
             </p>
@@ -46,7 +47,7 @@
                 <a href="https://wa.me/917303598326" target="_blank" rel="noopener noreferrer"
                     class="footer-contact-link">
                     <img src="{{ url_for('static', filename='images/logo/whatsapp.png') }}" alt="WhatsApp"
-                        class="footer-contact-icon">
+                        class="footer-contact-icon" width="24" height="24" loading="lazy">
                     <span>7303598326</span>
                 </a>
             </p>

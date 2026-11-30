@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ product.name }} - Zuhraan{% endblock %}
 
 {% block content %}
 <section class="product-page">
@@ -16,7 +15,7 @@
             <div class="thumbnail-strip">
                 {% for img in img_list %}
                 <div class="thumb {% if loop.first %}thumb--active{% endif %}" onclick="updateMainImage('{{ get_image_url(img) }}', this)">
-                    <img src="{{ get_image_url(img) }}" alt="Thumbnail">
+                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }} view {{ loop.index }}">
                 </div>
                 {% endfor %}
             </div>
@@ -90,7 +89,7 @@
                 (product.show_projection and product.projection) %}
             {% if has_product_specs %}
             <div class="product-specs-tabular">
-                <h3 class="specs-title">Product Details</h3>
+                <h2 class="specs-title">Product Details</h2>
                 <table class="specs-table">
                     {% if product.show_top_notes and product.top_notes %}
                     <tr>
@@ -159,10 +158,10 @@
                     {% endif %}
 
                     <div class="product-img-box">
-                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }}">
+                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }}" loading="lazy">
                     </div>
                     <div class="product-card-body">
-                        <h4>{{ rel.name }}</h4>
+                        <h3 class="product-name">{{ rel.name }}</h3>
                         {% if rel_variant %}
                         <p class="price">
                                 {% if rel_variant.original_price and (rel_variant.original_price > rel_variant.price) %}
@@ -509,7 +508,7 @@
         .related-grid { grid-template-columns: repeat(2, 1fr); gap: 70px 12px; }
         .rel-img-box { height: 210px; }
         .rel-card .product-card-body { padding: 18px 10px 36px; border-radius: 0 0 150px 150px; }
-        .rel-card h4 { font-size: 1rem; }
+        .rel-card .product-name { font-size: 1rem; }
         .rel-card .btn-buy-now { padding: 8px 18px; font-size: 0.78rem; bottom: -14px; }
     }
 

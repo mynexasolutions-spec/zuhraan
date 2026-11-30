@@ -17,13 +17,13 @@
 
         <!-- CATEGORY PILLS -->
         <div class="shop-cat-pills">
-            <a href="{{ url_for('main.shop', sort=active_sort, min_price=active_min_price, max_price=active_max_price, search=search_query) }}"
+            <a href="{{ url_for('main.shop', sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
                class="cat-pill {% if not active_cat and not active_sale %}cat-pill--active{% endif %}">All</a>
             {% for cat in categories %}
-            <a href="{{ url_for('main.shop', cat=cat.id, sort=active_sort, min_price=active_min_price, max_price=active_max_price, search=search_query) }}"
+            <a href="{{ url_for('main.shop', cat=cat.id, sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
                class="cat-pill {% if active_cat == cat.id %}cat-pill--active{% endif %}">{{ cat.name }}</a>
             {% endfor %}
-            <a href="{{ url_for('main.shop', sort=active_sort, on_sale=1, min_price=active_min_price, max_price=active_max_price, search=search_query) }}"
+            <a href="{{ url_for('main.shop', sort=link_sort, on_sale=1, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
                class="cat-pill {% if active_sale == 1 %}cat-pill--active{% endif %}">On Sale</a>
         </div>
     </div>
@@ -52,10 +52,10 @@
             </button>
 
             <div class="sidebar-section">
-                <h3 class="sidebar-title">Price Range</h3>
+                <h2 class="sidebar-title">Price Range</h2>
                 <form action="{{ url_for('main.shop') }}" method="GET" class="price-filter-form" id="price-filter-form">
                     {% if active_cat %}<input type="hidden" name="cat" value="{{ active_cat }}">{% endif %}
-                    {% if active_sort %}<input type="hidden" name="sort" value="{{ active_sort }}">{% endif %}
+                    {% if link_sort %}<input type="hidden" name="sort" value="{{ link_sort }}">{% endif %}
                     {% if active_sale %}<input type="hidden" name="on_sale" value="{{ active_sale }}">{% endif %}
                     {% if search_query %}<input type="hidden" name="search" value="{{ search_query }}">{% endif %}
                     
@@ -71,25 +71,25 @@
                     </div>
                     <button type="submit" class="btn-apply-price">Apply Filter</button>
                     {% if active_min_price is not none or active_max_price is not none %}
-                        <a href="{{ url_for('main.shop', cat=active_cat, sort=active_sort, on_sale=active_sale, search=search_query) }}" class="btn-clear-price">Clear Price</a>
+                        <a href="{{ url_for('main.shop', cat=active_cat, sort=link_sort, on_sale=active_sale, search=search_query or none) }}" class="btn-clear-price">Clear Price</a>
                     {% endif %}
                 </form>
             </div>
 
             <div class="sidebar-section">
-                <h3 class="sidebar-title">Categories</h3>
+                <h2 class="sidebar-title">Categories</h2>
                 <ul class="side-filter-list">
-                    <li><a href="{{ url_for('main.shop', sort=active_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query) }}" class="{% if not active_cat %}active{% endif %}">Show All</a></li>
+                    <li><a href="{{ url_for('main.shop', sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if not active_cat %}active{% endif %}">Show All</a></li>
                     {% for cat in categories %}
-                    <li><a href="{{ url_for('main.shop', cat=cat.id, sort=active_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query) }}" class="{% if active_cat == cat.id %}active{% endif %}">{{ cat.name }}</a></li>
+                    <li><a href="{{ url_for('main.shop', cat=cat.id, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if active_cat == cat.id %}active{% endif %}">{{ cat.name }}</a></li>
                     {% endfor %}
                 </ul>
             </div>
 
             <div class="sidebar-section">
-                <h3 class="sidebar-title">Deals</h3>
+                <h2 class="sidebar-title">Deals</h2>
                 <ul class="side-filter-list">
-                    <li><a href="{{ url_for('main.shop', cat=active_cat, sort=active_sort, on_sale=1, min_price=active_min_price, max_price=active_max_price, search=search_query) }}" class="{% if active_sale == 1 %}active{% endif %}">On Sale</a></li>
+                    <li><a href="{{ url_for('main.shop', cat=active_cat, sort=link_sort, on_sale=1, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if active_sale == 1 %}active{% endif %}">On Sale</a></li>
                 </ul>
             </div>
         </aside>
@@ -118,10 +118,10 @@
 
                         <div class="product-img-box">
                             <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}"
-                                 alt="{{ product.name }}">
+                                 alt="{{ product.name }}" {% if loop.index > 4 %}loading="lazy"{% endif %}>
                         </div>
                         <div class="product-card-body">
-                            <h4>{{ product.name }}</h4>
+                            <h2 class="product-name">{{ product.name }}</h2>
                             {% if first_variant %}
                             <p class="price">
                                     {% if isOnSale %}<span class="old-price">₹{{ "{:,.2f}".format(first_variant.original_price) }}</span>{% endif %}
@@ -139,28 +139,39 @@
             {% if pagination.pages > 1 %}
             <div class="shop-pagination">
                 {% if pagination.has_prev %}
-                <a href="{{ url_for('main.shop', cat=active_cat, sort=active_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query, page=pagination.prev_num) }}" class="pg-btn">Prev</a>
+                <a href="{{ url_for('main.shop', cat=active_cat, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none, page=pagination.prev_num) }}" class="pg-btn">Prev</a>
                 {% else %}<span class="pg-btn pg-btn--disabled">Prev</span>{% endif %}
 
                 {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
                     {% if p %}
-                    <a href="{{ url_for('main.shop', cat=active_cat, sort=active_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query, page=p) }}"
+                    <a href="{{ url_for('main.shop', cat=active_cat, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none, page=p) }}"
                        class="pg-btn {% if p == page %}pg-btn--active{% endif %}">{{ p }}</a>
                     {% else %}<span class="pg-dots">...</span>{% endif %}
                 {% endfor %}
 
                 {% if pagination.has_next %}
-                <a href="{{ url_for('main.shop', cat=active_cat, sort=active_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query, page=pagination.next_num) }}" class="pg-btn">Next</a>
+                <a href="{{ url_for('main.shop', cat=active_cat, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none, page=pagination.next_num) }}" class="pg-btn">Next</a>
                 {% else %}<span class="pg-btn pg-btn--disabled">Next</span>{% endif %}
             </div>
             {% endif %}
             {% endif %}
         </main>
     </div><!-- end shop-body -->
+    {% if seo.intro %}
+    <section class="shop-intro">
+        <h2>{{ seo.intro.heading }}</h2>
+        {% for paragraph in seo.intro.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+        <p>Want to learn more? Read our <a href="{{ url_for('blog.index') }}">Fragrance Journal</a> or <a href="{{ url_for('main.contact') }}">ask us for a recommendation</a>.</p>
+    </section>
+    {% endif %}
 </div><!-- end shop-below-banner -->
 
 <style>
     body { background: #100900; }
+    .shop-intro { max-width: 900px; margin: 0 auto; padding: 24px 24px 56px; color: #2b1a10; font-family: 'Jost', sans-serif; }
+    .shop-intro h2 { margin-bottom: 12px; font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 700; }
+    .shop-intro p { margin-bottom: 10px; font-size: 1rem; font-weight: 400; line-height: 1.75; }
+    .shop-intro a { color: #7a3f08; font-weight: 600; }
 
     /* ...•...• BANNER ...•...• */
     .shop-banner {
@@ -329,7 +340,7 @@
         .shop-products-grid { grid-template-columns: repeat(2, 1fr); gap: 70px 12px; }
         .product-img-box { height: 210px; }
         .product-card-body { padding: 18px 10px 36px; border-radius: 0 0 150px 150px; }
-        .product-card-body h4 { font-size: 1rem; }
+        .product-card-body .product-name { font-size: 1rem; }
         .btn-buy-now { padding: 8px 18px; font-size: 0.78rem; bottom: -14px; }
     }
     @media (max-width: 480px) {

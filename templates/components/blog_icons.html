@@ -1,0 +1,26 @@
+{# Line icons shared by the blog pages. Sized and coloured by .blog-icon rules. #}
+{% macro icon(name) -%}
+{%- set paths = {
+    'calendar': 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
+    'clock': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+    'user': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20c.8-3.800 3.700-5.500 7.500-5.500s6.700 1.700 7.500 5.500',
+    'tag': 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01',
+    'link': 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500',
+    'gift': 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10 3 6 3 7 5.500S12 7 12 7zM12 7c2-4 6-4 5-1.500S12 7 12 7z',
+    'leaf': 'M20 4C9 4 5 9 5 14a5 5 0 0 0 5 5c6 0 10-5 10-15zM4 21c2-5 6-9 11-11',
+    'book': 'M12 6.500C10 5 7 4.500 3 5v14c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v14',
+    'bottle':'M10 3h4v3h-4zM9 6h6M8 9h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM10 14h4',
+    'flask': 'M9 3h6M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 15h9',
+    'spark': 'M12 3c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8z',
+    'grid': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    'bookmark': 'M7 4h10a1 1 0 0 1 1 1v16l-6-4-6 4V5a1 1 0 0 1 1-1z'
+} -%}
+<svg class="blog-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ paths[name] }}" /></svg>
+{%- endmacro %}
+
+{# Custom categories get the sparkle icon. #}
+{% macro category_icon(category) -%}
+{{ icon({
+    'Fragrance Guide': 'leaf', 'Perfume Care': 'bottle', 'Notes & Ingredients': 'flask', 'Gifting': 'gift'
+}.get(category, 'spark')) }}
+{%- endmacro %}

@@ -85,7 +85,7 @@
     transition: color 0.2s ease;
 }
 
-.left-card-link h4 {
+.left-card-link .card-title {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.45rem;
     font-weight: 700;
@@ -99,7 +99,7 @@
     margin-top: 4px;
 }
 
-.left-card-link:hover h4 {
+.left-card-link:hover .card-title {
     color: var(--amber);
 }
 
@@ -264,7 +264,7 @@
     transform: translateX(-50%) scale(1.08);
 }
 
-.rtc-head h4 {
+.rtc-head .card-title {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.45rem;
     font-weight: 700;
@@ -410,7 +410,7 @@
         border-radius: 0 0 100px 100px;
     }
 
-    .left-card-link h4 {
+    .left-card-link .card-title {
         font-size: 0.85rem;
     }
 
@@ -463,7 +463,7 @@
         border-radius: 100px 100px 0 0;
     }
 
-    .rtc-head h4 {
+    .rtc-head .card-title {
         font-size: 0.85rem;
     }
 
@@ -847,7 +847,7 @@
     line-height: 1;
 }
 
-.left-card-link h4 {
+.left-card-link .card-title {
     font-size: clamp(1.1rem, 1.7vw, 1.5rem);
 }
 
@@ -960,7 +960,7 @@
     display: none;
 }
 
-.rtc-head h4 {
+.rtc-head .card-title {
     margin: 0;
     font-size: clamp(1rem, 1.5vw, 1.35rem);
 }
@@ -1040,7 +1040,7 @@
         font-size: 0.9rem;
     }
 
-    .left-card-link h4 {
+    .left-card-link .card-title {
         font-size: clamp(0.8rem, 3vw, 1.1rem);
     }
 
@@ -1359,7 +1359,7 @@
     box-shadow: 0 15px 30px rgba(0, 0, 0, 0.02);
 }
 
-.product-card-body h4 {
+.product-card-body .product-name {
     font-family: 'Cormorant Garamond', serif;
     font-size: 1.25rem;
     font-weight: 700;
@@ -1499,9 +1499,9 @@
         top: -13px;
     }
 
-    .left-card-body h4,
-    .left-card-link h4,
-    .rtc-head h4 {
+    .left-card-body .card-title,
+    .left-card-link .card-title,
+    .rtc-head .card-title {
         font-size: 0.9rem;
         margin-bottom: 0;
     }
@@ -2078,7 +2078,7 @@
         padding: 16px 12px 32px;
     }
 
-    .product-card-body h4 {
+    .product-card-body .product-name {
         font-size: 0.95rem;
     }
 
@@ -2226,7 +2226,7 @@
         padding: 5px 4px 10px;
     }
 
-    .left-card-link h4 {
+    .left-card-link .card-title {
         font-size: clamp(0.82rem, 2.7vw, 1.08rem);
     }
 
@@ -2344,7 +2344,7 @@
         padding: 12px 20px clamp(28px, 4vw, 46px);
     }
 
-    .left-card-link h4 {
+    .left-card-link .card-title {
         font-size: clamp(1.2rem, 2.2vw, 1.75rem);
     }
 
@@ -2401,7 +2401,7 @@
         border-radius: 0;
     }
 
-    .rtc-head h4 {
+    .rtc-head .card-title {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2413,8 +2413,8 @@
         text-align: center;
     }
 
-    .rtc-head h4::before,
-    .rtc-head h4::after {
+    .rtc-head .card-title::before,
+    .rtc-head .card-title::after {
         width: clamp(18px, 3vw, 34px);
         height: 1px;
         background: #b9945a;
@@ -2472,8 +2472,8 @@
         border-radius: 0;
     }
 
-    .left-card-link h4,
-    .rtc-head h4 {
+    .left-card-link .card-title,
+    .rtc-head .card-title {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2485,12 +2485,12 @@
         text-align: center;
     }
 
-    .rtc-head h4 {
+    .rtc-head .card-title {
         transform: translateY(-4px);
     }
 
-    .rtc-head h4::before,
-    .rtc-head h4::after {
+    .rtc-head .card-title::before,
+    .rtc-head .card-title::after {
         width: 10px;
         height: 1px;
         flex: 0 0 auto;
@@ -2663,3 +2663,7 @@
 .rtc-head {
     background: #f5efe5;
 }
+
+/* Card labels that look like headings but are not part of the page outline. */
+.left-card-link .card-title,
+.rtc-head .card-title { display: block; font-weight: 700; }

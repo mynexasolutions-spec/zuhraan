@@ -189,6 +189,27 @@ class OfferBanner(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class BlogPost(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    slug = db.Column(db.String(200), unique=True, nullable=False)
+    excerpt = db.Column(db.String(500))
+    content = db.Column(db.Text, nullable=False, default='') # Sanitized HTML
+    category = db.Column(db.String(60))
+    author = db.Column(db.String(100))
+    cover_image = db.Column(db.String(500))
+    cover_image_pub_id = db.Column(db.String(255))
+    cover_image_alt = db.Column(db.String(200))
+    seo_title = db.Column(db.String(200))
+    seo_description = db.Column(db.String(300))
+    status = db.Column(db.String(20), nullable=False, default='draft') # 'draft' or 'published'
+    published_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive, onupdate=utcnow_naive)
+    highlight_word = db.Column(db.String(60)) # Highlighted in the title; '-' disables it
+    takeaway = db.Column(db.String(600)) # Plain text shown in the "Key Takeaway" card
+    related_ids = db.Column(db.String(100)) # Comma separated post ids; empty means automatic
+
 class AboutPage(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     page_title = db.Column(db.String(200), default='About Zuhraan')

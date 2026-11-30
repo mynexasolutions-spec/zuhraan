@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 import re
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import selectinload
 from about_cms import ASSET_SPECS, MAX_IMAGE_MB, delete_asset_from_cloudinary, get_assets, get_content, save_assets, save_content, upload_asset
 from gokwik_client import GoKwikRequestError, is_gokwik_payment_method, sync_gokwik_order
 from homepage_reels import REEL_TITLES, get_homepage_reels, save_homepage_reels, set_max_reels, _get_max_reels
@@ -32,6 +33,8 @@ from ithink_client import (
 )
 
 
+# Order times are stored in UTC and shown in India Standard Time.
+IST_OFFSET = timedelta(hours=5, minutes=30)
 HOME_STORY_IMAGES_KEY = 'home_story_images'
 MAX_HOME_STORY_IMAGES = 5
 MAX_REEL_VIDEO_BYTES = 10 * 1024 * 1024
@@ -614,34 +617,147 @@ def edit_category(category_id):
     return render_template('admin/edit_category.html', category=cat)
 
 # ORDER MANAGEMENT
+PAYMENT_METHOD_LABELS = {
+    'gokwik_prepaid': 'GoKwik Prepaid',
+    'cod': 'Cash on Delivery',
+    'razorpay': 'Razorpay',
+}
+
+
+def _orders_with_items():
+    # Load items and products together instead of one query per order line.
+    return Order.query.options(
+        selectinload(Order.items)
+        .selectinload(OrderItem.variant)
+        .selectinload(ProductVariant.product)
+    )
+
+
+def _order_view(order: Order) -> dict:
+    """Prepare the values the order list and detail pages display."""
+    placed = order.created_at + IST_OFFSET if order.created_at else None
+    paid = order.payment_status == 'paid'
+    is_cod = order.payment_method == 'cod'
+    method = PAYMENT_METHOD_LABELS.get(order.payment_method) or (
+        (order.payment_method or 'Not recorded').replace('_', ' ').title()
+    )
+    phone = re.sub(r'[\s+-]', '', order.customer_phone or '')
+    if len(phone) == 10:
+        phone = f'91{phone}'
+    if order.address_line1:
+        address = ', '.join(filter(None, [
+            order.address_line1, order.address_line2, order.city,
+            order.state, order.pincode, order.country or 'India',
+        ]))
+    else:
+        address = order.shipping_address or ''
+
+    lines = []
+    for item in order.items:
+        variant = item.variant
+        product = variant.product if variant else None
+        lines.append({
+            'name': product.name if product else 'Product',
+            'size': (variant.size if variant else '') or '',
+            'quantity': item.quantity,
+            'price': item.price_at_time,
+            'amount': item.price_at_time * item.quantity,
+            'image': product.images.split(',')[0].strip() if product and product.images else '',
+        })
+    subtotal = sum(line['amount'] for line in lines)
+
+    # Shipped and delivered need a courier shipment when iThink is switched on.
+    carrier_locked = bool(
+        current_app.config.get('ITHINK_ENABLED') and not order.shipping_order_reference
+    )
+    has_courier = bool(order.shipping_provider and order.awb_number) and not carrier_locked
+    next_status = None
+    if order.status == 'pending' and (paid or is_cod):
+        next_status = 'processing'
+    elif order.status == 'processing' and has_courier:
+        next_status = 'shipped'
+    elif order.status == 'shipped' and has_courier:
+        next_status = 'delivered'
+
+    search = [
+        f'#{order.id}', order.customer_name, order.customer_phone, order.customer_email,
+        order.awb_number, order.razorpay_payment_id, order.gokwik_transaction_id, address,
+        *(line['name'] for line in lines),
+    ]
+    export = {
+        'Order': order.id,
+        'Date (IST)': placed.strftime('%Y-%m-%d %H:%M') if placed else '',
+        'Customer': order.customer_name or '',
+        'Phone': order.customer_phone or '',
+        'Email': order.customer_email or '',
+        'Address': address,
+        'Items': '; '.join(
+            ' '.join(filter(None, [line['name'], line['size'], f"x {line['quantity']}"]))
+            for line in lines
+        ),
+        'Payment method': method,
+        'Payment status': order.payment_status or '',
+        'Total': f'{order.total_amount or 0:.2f}',
+        'Order status': order.status or '',
+        'Courier': order.shipping_provider or '',
+        'AWB': order.awb_number or '',
+    }
+    return {
+        'order': order,
+        'placed': placed,
+        'paid': paid,
+        'is_cod': is_cod,
+        'method': method,
+        'phone': phone if phone.isdigit() else '',
+        'address': address,
+        'lines': lines,
+        'units': sum(line['quantity'] for line in lines),
+        'subtotal': subtotal,
+        'discount': subtotal + (order.shipping_charges or 0) - (order.total_amount or 0),
+        'carrier_locked': carrier_locked,
+        'next_status': next_status,
+        'tracked_at': (
+            order.shipping_tracking_updated_at + IST_OFFSET
+            if order.shipping_tracking_updated_at else None
+        ),
+        'search': ' '.join(filter(None, search)).lower(),
+        'export': export,
+    }
+
+
 @admin_bp.route('/orders')
 @admin_required
 def manage_orders():
-    orders = Order.query.order_by(Order.created_at.desc()).all()
-    settings = {setting.key: setting.value for setting in Setting.query.all()}
-    ithink_defaults = {
-        'weight': settings.get(
-            'ithink_default_weight_kg',
-            current_app.config.get('ITHINK_DEFAULT_WEIGHT_KG', '0.5'),
-        ),
-        'length': settings.get(
-            'ithink_default_length_cm',
-            current_app.config.get('ITHINK_DEFAULT_LENGTH_CM', '10'),
-        ),
-        'width': settings.get(
-            'ithink_default_width_cm',
-            current_app.config.get('ITHINK_DEFAULT_WIDTH_CM', '10'),
-        ),
-        'height': settings.get(
-            'ithink_default_height_cm',
-            current_app.config.get('ITHINK_DEFAULT_HEIGHT_CM', '10'),
-        ),
+    rows = [_order_view(order) for order in _orders_with_items().order_by(Order.created_at.desc()).all()]
+    counts = {
+        status: sum(row['order'].status == status for row in rows)
+        for status in ('pending', 'processing', 'shipped', 'delivered', 'cancelled')
     }
+    counts['to_ship'] = sum(
+        row['order'].status in {'pending', 'processing'} and (row['paid'] or row['is_cod'])
+        for row in rows
+    )
+    counts['unpaid'] = sum(
+        row['order'].status != 'cancelled' and not row['paid'] and not row['is_cod']
+        for row in rows
+    )
+    counts['revenue'] = sum(
+        row['order'].total_amount or 0
+        for row in rows if row['paid'] and row['order'].status != 'cancelled'
+    )
+    return render_template('admin/orders.html', rows=rows, counts=counts)
+
+
+@admin_bp.get('/orders/<int:order_id>')
+@admin_required
+def view_order(order_id):
+    order = _orders_with_items().filter(Order.id == order_id).first_or_404()
     return render_template(
-        'admin/orders.html',
-        orders=orders,
+        'admin/order_detail.html',
+        view=_order_view(order),
+        order=order,
         ithink_enabled=current_app.config.get('ITHINK_ENABLED'),
-        ithink_defaults=ithink_defaults,
+        ithink_defaults=_ithink_operational_settings(),
     )
 
 
@@ -663,16 +779,16 @@ def update_order_details(order_id):
     }
     if not all(fields[name] for name in ('customer_name', 'customer_email', 'customer_phone', 'address_line1', 'city', 'state', 'pincode')):
         flash('Complete all required delivery details before saving.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     if '@' not in fields['customer_email']:
         flash('Enter a valid customer email address.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     try:
         fields['customer_phone'] = normalize_indian_phone(fields['customer_phone'])
         fields['pincode'] = normalize_indian_pincode(fields['pincode'])
     except ValueError as error:
         flash(str(error), 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     order.customer_name = fields['customer_name']
     order.customer_email = fields['customer_email']
@@ -700,9 +816,9 @@ def update_order_details(order_id):
             extra={'order_id': order_id},
         )
         flash('The delivery details could not be saved. Please try again.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     flash(f'Delivery details for order #{order_id} were updated.', 'success')
-    return redirect(url_for('admin.manage_orders'))
+    return redirect(url_for('admin.view_order', order_id=order_id))
 
 
 @admin_bp.post('/orders/<int:order_id>/payment/reconcile')
@@ -712,7 +828,7 @@ def reconcile_order_payment(order_id):
     order = Order.query.get_or_404(order_id)
     if order.payment_method != 'razorpay':
         flash('Only Razorpay orders can be reconciled here.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     try:
         reconciled = reconcile_razorpay_order(order)
         if reconciled.payment_status != 'paid':
@@ -730,9 +846,9 @@ def reconcile_order_payment(order_id):
             },
         )
         flash(f'Payment reconciliation failed: {str(error)[:250]}', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     flash(f'Razorpay payment for order #{order_id} was reconciled successfully.', 'success')
-    return redirect(url_for('admin.manage_orders'))
+    return redirect(url_for('admin.view_order', order_id=order_id))
 
 
 @admin_bp.route('/orders/<int:order_id>/status', methods=['POST'])
@@ -743,19 +859,19 @@ def update_order_status(order_id):
     valid_statuses = {'pending', 'processing', 'shipped', 'delivered', 'cancelled'}
     if new_status not in valid_statuses:
         flash('Invalid order status.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     if order.status == 'cancelled' and new_status != 'cancelled':
         flash('A cancelled order cannot be reopened because its inventory was restored.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     old_status = order.status
     shipping_provider = request.form.get('shipping_provider', '').strip() or (order.shipping_provider or '')
     awb_number = request.form.get('awb_number', '').strip() or (order.awb_number or '')
     if bool(shipping_provider) != bool(awb_number):
         flash('Shipping provider and AWB number must be supplied together.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     if new_status in {'shipped', 'delivered'} and not shipping_provider:
         flash('Shipped and delivered orders require a shipping provider and AWB number.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     if (
         new_status == 'cancelled'
         and old_status != 'cancelled'
@@ -771,7 +887,7 @@ def update_order_status(order_id):
                 extra={'order_id': order.id},
             )
             flash('iThink rejected the cancellation. The local order was not changed.', 'error')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
     try:
         if new_status == 'cancelled' and old_status != 'cancelled':
             release_order_inventory(order)
@@ -799,7 +915,7 @@ def update_order_status(order_id):
             extra={'order_id': order_id, 'requested_status': new_status},
         )
         flash('The order could not be updated safely. Please try again.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     if is_gokwik_payment_method(order.payment_method):
         try:
@@ -818,13 +934,13 @@ def update_order_status(order_id):
                 f'Order #{order_id} was updated locally, but GoKwik synchronization failed. Retry it.',
                 'error',
             )
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
         if not synced and current_app.config.get('GOKWIK_ENABLED'):
             flash(f'Order #{order_id} updated; no GoKwik status mapping was required.', 'success')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
 
     flash(f'Order #{order_id} status updated to {new_status}.', 'success')
-    return redirect(url_for('admin.manage_orders'))
+    return redirect(url_for('admin.view_order', order_id=order_id))
 
 
 def _ithink_operational_settings() -> dict[str, str]:
@@ -863,12 +979,12 @@ def _ithink_available() -> bool:
 @admin_required
 def create_ithink_shipment(order_id):
     if not _ithink_available():
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     order = Order.query.filter_by(id=order_id).with_for_update().first_or_404()
     if order.status in {'cancelled', 'delivered'}:
         flash('Cancelled or delivered orders cannot create a new shipment.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     try:
         payment_mode_for_order(order)
     except ValueError as error:
@@ -883,7 +999,7 @@ def create_ithink_shipment(order_id):
             },
         )
         flash(str(error), 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     settings = _ithink_operational_settings()
     try:
@@ -895,13 +1011,13 @@ def create_ithink_shipment(order_id):
         )
     except ValueError as error:
         flash(str(error), 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     try:
         client = IThinkClient()
         if order.awb_number:
             flash(f'iThink shipment for order #{order.id} already exists.', 'success')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
         shipment = create_or_recover_ithink_shipment(order, dimensions, client)
         apply_ithink_shipment(order, shipment)
         if not shipment.get('awb_number'):
@@ -913,7 +1029,7 @@ def create_ithink_shipment(order_id):
             if shipment.get('remark'):
                 message += f" iThink said: {shipment['remark']}"
             flash(f'{message} Retry the shipment action.', 'error')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
         db.session.commit()
     except (IThinkRequestError, ValueError, SQLAlchemyError) as error:
         db.session.rollback()
@@ -930,7 +1046,7 @@ def create_ithink_shipment(order_id):
             f'iThink could not create this shipment: {str(error)[:300]}',
             'error',
         )
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
 
     if is_gokwik_payment_method(order.payment_method):
         try:
@@ -946,21 +1062,21 @@ def create_ithink_shipment(order_id):
                 extra={'order_id': order.id},
             )
             flash('Shipment created, but GoKwik synchronization failed.', 'error')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
 
     flash(f'iThink shipment for order #{order.id} is ready.', 'success')
-    return redirect(url_for('admin.manage_orders'))
+    return redirect(url_for('admin.view_order', order_id=order_id))
 
 
 @admin_bp.post('/orders/<int:order_id>/ithink/refresh')
 @admin_required
 def refresh_ithink_tracking(order_id):
     if not _ithink_available():
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     order = Order.query.get_or_404(order_id)
     if not order.awb_number:
         flash('This order has no iThink AWB to track.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     try:
         tracking_payload = IThinkClient().track_awbs([order.awb_number])
         tracking = extract_tracking_data(tracking_payload, order.awb_number)
@@ -983,7 +1099,7 @@ def refresh_ithink_tracking(order_id):
             extra={'order_id': order_id},
         )
         flash('iThink tracking could not be refreshed. Try again.', 'error')
-        return redirect(url_for('admin.manage_orders'))
+        return redirect(url_for('admin.view_order', order_id=order_id))
     if (status_changed or shipment_changed) and is_gokwik_payment_method(order.payment_method):
         try:
             sync_gokwik_order(
@@ -998,9 +1114,9 @@ def refresh_ithink_tracking(order_id):
                 extra={'order_id': order.id},
             )
             flash('Tracking refreshed, but GoKwik synchronization failed.', 'error')
-            return redirect(url_for('admin.manage_orders'))
+            return redirect(url_for('admin.view_order', order_id=order_id))
     flash(f'Tracking refreshed for order #{order.id}.', 'success')
-    return redirect(url_for('admin.manage_orders'))
+    return redirect(url_for('admin.view_order', order_id=order_id))
 
 # SETTINGS (Shipping, etc)
 def _parse_shipping_amount(value, label):

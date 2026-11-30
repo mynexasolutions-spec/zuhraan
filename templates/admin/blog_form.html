@@ -1,0 +1,489 @@
+{% extends 'admin/base.html' %}
+
+{% set is_published = post and post.status == 'published' %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css"
+    integrity="sha384-ecIckRi4QlKYya/FQUbBUjS4qp65jF/J87Guw5uzTbO1C1Jfa/6kYmd6dXUF6D7i" crossorigin="anonymous">
+<style>
+    .bf { max-width: 1320px; margin: 0 auto; font-size: 15px; }
+
+    /* Action bar */
+    .bf-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 0; margin: -16px 0 18px; background: var(--primary-bg); border-bottom: 1px solid var(--border); }
+    .bf-back { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); color: var(--text-muted); text-decoration: none; }
+    .bf-back:hover { border-color: var(--primary); color: var(--primary); }
+    .bf-heading { flex: 1; min-width: 200px; }
+    .bf-heading h1 { font-size: 24px; font-weight: 600; color: #0f172a; line-height: 1.25; }
+    .bf-heading p { font-size: 13px; color: var(--text-muted); }
+    .bf-badge { display: inline-block; margin-left: 10px; padding: 3px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: middle; }
+    .bf-badge.is-live { background: #dcfce7; color: #166534; }
+    .bf-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .bf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--white); color: var(--text-main); font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
+    .bf-btn:hover { border-color: #94a3b8; }
+    .bf-btn--primary { border-color: var(--primary); background: var(--primary); color: #fff; box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.7); }
+    .bf-btn--primary:hover { border-color: #1d4ed8; background: #1d4ed8; }
+
+    .bf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 22px; align-items: start; }
+    .bf-card { margin-bottom: 22px; padding: 24px; background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 28px -24px rgba(15, 23, 42, 0.5); }
+    .bf-card-title { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 16px; font-weight: 600; color: #0f172a; }
+    .bf-card-title i { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: #eff6ff; color: var(--primary); font-size: 14px; }
+    .bf-card-title small { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+
+    .bf-field { margin-bottom: 18px; }
+    .bf-field:last-child { margin-bottom: 0; }
+    .bf-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; font-size: 13px; font-weight: 600; color: #334155; }
+    .bf-count { font-weight: 500; color: #94a3b8; }
+    .bf-count.is-over { color: #d97706; }
+    .bf-input { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: #0f172a; font-family: inherit; font-size: 15px; transition: border-color 0.15s, box-shadow 0.15s; }
+    textarea.bf-input { line-height: 1.6; resize: vertical; }
+    .bf-input:focus, .bf-slug:focus-within { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .bf-hint { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); }
+
+    .bf-title { width: 100%; margin-bottom: 18px; padding: 4px 0 14px; border: 0; border-bottom: 2px solid var(--border); background: transparent; color: #0f172a; font-family: inherit; font-size: 28px; font-weight: 600; outline: none; }
+    .bf-title:focus { border-bottom-color: var(--primary); }
+    .bf-title::placeholder { color: #cbd5e1; }
+    .bf-slug { display: flex; align-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; }
+    .bf-slug span { align-self: stretch; display: flex; align-items: center; padding: 0 12px; background: #f8fafc; border-right: 1px solid var(--border); color: var(--text-muted); font-size: 14px; }
+    .bf-slug input { flex: 1; min-width: 0; padding: 11px 14px; border: 0; color: #0f172a; font-family: inherit; font-size: 15px; outline: none; }
+
+    /* Editor */
+    .bf-editor .ql-toolbar.ql-snow { padding: 10px 12px; border-color: var(--border); border-radius: 12px 12px 0 0; background: #f8fafc; }
+    .bf-editor .ql-container.ql-snow { border-color: var(--border); border-radius: 0 0 12px 12px; font-family: inherit; font-size: 16px; }
+    .bf-editor .ql-editor { min-height: 420px; padding: 22px 24px; line-height: 1.75; color: #1e293b; }
+    .bf-editor .ql-editor p { margin-bottom: 10px; }
+    .bf-editor .ql-editor h2, .bf-editor .ql-editor h3, .bf-editor .ql-editor h4 { margin: 14px 0 8px; }
+    .bf-editor .ql-editor.ql-blank::before { left: 24px; right: 24px; font-style: normal; color: #94a3b8; }
+
+    .bf-editor .ql-editor img { max-width: 100%; height: auto; border-radius: 10px; }
+
+    /* Related articles */
+    .bf-search { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; color: #94a3b8; }
+    .bf-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .bf-search input { flex: 1; min-width: 0; padding: 10px 0; border: 0; background: transparent; color: #0f172a; font-family: inherit; font-size: 14px; outline: none; }
+    .bf-related { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--border); border-radius: 10px; scrollbar-width: thin; scrollbar-color: #94a3b8 #f1f5f9; }
+    .bf-related label[hidden], .bf-related-empty[hidden] { display: none; }
+    .bf-related-empty { padding: 14px 10px; color: var(--text-muted); font-size: 13px; text-align: center; }
+    .bf-selected { margin-top: 10px; color: var(--primary); font-size: 13px; font-weight: 600; }
+    .bf-related label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+    .bf-related label:hover { background: #f8fafc; }
+    .bf-related input { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+    .bf-related em { color: var(--text-muted); }
+
+    /* Cover image */
+    .bf-drop { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 2; overflow: hidden; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; text-align: center; transition: border-color 0.15s, background 0.15s; }
+    .bf-drop:hover, .bf-drop.is-over, .bf-drop:focus-within { border-color: var(--primary); background: #eff6ff; }
+    .bf-drop.has-image { border-style: solid; border-color: var(--border); }
+    .bf-drop input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .bf-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .bf-drop img[hidden], .bf-drop.has-image .bf-drop-empty { display: none; }
+    .bf-drop-empty { padding: 12px; color: var(--text-muted); font-size: 13px; }
+    .bf-drop-empty i { display: block; margin-bottom: 10px; font-size: 30px; color: var(--primary); }
+    .bf-drop-empty strong { display: block; font-size: 14px; color: #0f172a; }
+    .bf-drop-change { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: none; padding: 5px 11px; border-radius: 999px; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 12px; font-weight: 600; }
+    .bf-drop.has-image .bf-drop-change { display: block; }
+    .bf-error { margin-top: 8px; font-size: 13px; color: #dc2626; }
+    .bf-link { margin-top: 10px; padding: 0; border: 0; background: none; color: #dc2626; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .bf-link[hidden] { display: none; }
+    .bf-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #b91c1c; cursor: pointer; }
+
+    /* Category chips */
+    .bf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bf-chips label { position: relative; cursor: pointer; }
+    .bf-chips input { position: absolute; opacity: 0; }
+    .bf-chips span { display: block; padding: 7px 13px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+    .bf-chips input:checked + span { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .bf-chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3); }
+
+    /* Search preview */
+    .bf-serp { margin-bottom: 20px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; overflow-wrap: anywhere; }
+    .bf-serp-url { font-size: 12.5px; color: #166534; }
+    .bf-serp-title { margin: 3px 0; font-size: 18px; color: #1a0dab; line-height: 1.35; }
+    .bf-serp-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 13.5px; line-height: 1.5; color: #475569; }
+
+    @media (max-width: 1280px) { .bf-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (min-width: 1281px) and (min-height: 860px) { .bf-side { position: sticky; top: 92px; } }
+    @media (max-width: 768px) {
+        .bf-bar { position: static; margin-top: 0; }
+        .bf-actions { width: 100%; }
+        .bf-actions .bf-btn { flex: 1; }
+        .bf-card { padding: 18px; }
+        .bf-title { font-size: 22px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="POST" enctype="multipart/form-data" id="blogForm" class="bf">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="bf-bar">
+        <a href="{{ url_for('blog_admin.manage') }}" class="bf-back" aria-label="Back to all posts"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="bf-heading">
+            <h1>{{ 'Edit Post' if post else 'New Post' }}<span class="bf-badge {% if is_published %}is-live{% endif %}">{{ 'Published' if is_published else 'Draft' }}</span></h1>
+            <p id="wordCount">Start writing your article.</p>
+        </div>
+        <div class="bf-actions">
+            {# The first submit button is used when Enter is pressed, so it keeps the current status. #}
+            {% if is_published %}
+            <button type="submit" name="status" value="published" class="bf-btn bf-btn--primary" style="order: 3;"><i class="fa-solid fa-floppy-disk"></i> Update Post</button>
+            <button type="submit" name="status" value="draft" class="bf-btn" style="order: 2;"><i class="fa-solid fa-eye-slash"></i> Move to Draft</button>
+            <a href="{{ url_for('blog.post', slug=post.slug) }}" target="_blank" rel="noopener" class="bf-btn" style="order: 1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> View</a>
+            {% else %}
+            <button type="submit" name="status" value="draft" class="bf-btn"><i class="fa-solid fa-floppy-disk"></i> Save Draft</button>
+            <button type="submit" name="status" value="published" class="bf-btn bf-btn--primary"><i class="fa-solid fa-paper-plane"></i> Publish</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="bf-grid">
+        <div>
+            <section class="bf-card">
+                <input class="bf-title" id="title" name="title" maxlength="200" required autocomplete="off"
+                    aria-label="Post title" placeholder="Add your post title…" value="{{ form.get('title', '') }}">
+                <div class="bf-field">
+                    <label class="bf-label" for="slug">Page address</label>
+                    <div class="bf-slug">
+                        <span>/blog/</span>
+                        <input id="slug" name="slug" maxlength="180" autocomplete="off" placeholder="created-from-the-title" value="{{ form.get('slug', '') }}">
+                    </div>
+                    <p class="bf-hint">Leave it empty to create it from the title.</p>
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="highlight_word">Highlighted word in title</label>
+                    <input class="bf-input" id="highlight_word" name="highlight_word" maxlength="60" autocomplete="off" placeholder="Chosen automatically" value="{{ form.get('highlight_word', '') }}">
+                    <p class="bf-hint">Type a word from the title to show it in orange. Type a single hyphen (-) for no highlight.</p>
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="excerpt"><span>Short summary</span><span class="bf-count" data-count="excerpt" data-limit="500"></span></label>
+                    <textarea class="bf-input" id="excerpt" name="excerpt" rows="3" maxlength="500" placeholder="One or two lines shown on the blog listing…">{{ form.get('excerpt', '') }}</textarea>
+                </div>
+            </section>
+
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-pen-nib"></i> Article</h2>
+                <div class="bf-editor">
+                    <textarea class="bf-input" id="content" name="content" rows="18" aria-label="Article content">{{ form.get('content', '') }}</textarea>
+                    <div id="editor" hidden></div>
+                </div>
+                <p class="bf-hint">Use the picture button to add images (JPG, PNG or WebP, up to {{ max_image_mb }} MB). An image on its own line directly under a heading sits beside that section.</p>
+                <p class="bf-hint" id="imageStatus" role="status" hidden></p>
+            </section>
+
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-lightbulb"></i> Key takeaway <small>Optional</small></h2>
+                <div class="bf-field">
+                    <label class="bf-label" for="takeaway"><span>Closing highlight</span><span class="bf-count" data-count="takeaway" data-limit="600"></span></label>
+                    <textarea class="bf-input" id="takeaway" name="takeaway" rows="3" maxlength="600" placeholder="The one thing readers should remember…">{{ form.get('takeaway', '') }}</textarea>
+                    <p class="bf-hint">Shown in the dark card at the end of the article. Leave it empty to hide the card.</p>
+                </div>
+            </section>
+
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-magnifying-glass"></i> Search appearance <small>Optional</small></h2>
+                <div class="bf-serp" aria-hidden="true">
+                    <div class="bf-serp-url" id="serpUrl" data-base="{{ url_for('blog.index', _external=True) }}/"></div>
+                    <div class="bf-serp-title" id="serpTitle"></div>
+                    <div class="bf-serp-text" id="serpText"></div>
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="seo_title"><span>SEO title</span><span class="bf-count" data-count="seo_title" data-limit="60"></span></label>
+                    <input class="bf-input" id="seo_title" name="seo_title" maxlength="200" placeholder="Uses the post title when empty" value="{{ form.get('seo_title', '') }}">
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="seo_description"><span>Meta description</span><span class="bf-count" data-count="seo_description" data-limit="160"></span></label>
+                    <textarea class="bf-input" id="seo_description" name="seo_description" rows="3" maxlength="300" placeholder="Uses the short summary when empty">{{ form.get('seo_description', '') }}</textarea>
+                </div>
+            </section>
+        </div>
+
+        <div class="bf-side">
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-image"></i> Cover image <small>3:2</small></h2>
+                {% set cover_url = blog_image(post.cover_image, 720) if post and post.cover_image else '' %}
+                <div class="bf-drop {% if cover_url %}has-image{% endif %}" id="coverDrop">
+                    <input type="file" id="cover" name="cover" accept=".jpg,.jpeg,.png,.webp" aria-label="Choose cover image">
+                    <img id="coverPreview" alt="Cover preview" {% if cover_url %}src="{{ cover_url }}"{% else %}hidden{% endif %}>
+                    <div class="bf-drop-empty">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <strong>Click or drop an image</strong>
+                        JPG, PNG or WebP, up to {{ max_image_mb }} MB
+                    </div>
+                    <span class="bf-drop-change">Change image</span>
+                </div>
+                <p class="bf-error" id="coverError" role="alert" hidden></p>
+                <button type="button" class="bf-link" id="coverClear" hidden>Undo selected image</button>
+                <p class="bf-hint">Best fit: 1500 × 1000 px. Other shapes are cropped to 3:2.</p>
+                {% if cover_url %}
+                <label class="bf-check"><input type="checkbox" name="remove_cover" value="1"> Remove the current image when saving</label>
+                {% endif %}
+                <div class="bf-field" style="margin-top: 18px;">
+                    <label class="bf-label" for="cover_image_alt">Image description (alt text)</label>
+                    <input class="bf-input" id="cover_image_alt" name="cover_image_alt" maxlength="200" placeholder="What does the picture show?" value="{{ form.get('cover_image_alt', '') }}">
+                </div>
+            </section>
+
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-sliders"></i> Details</h2>
+                <div class="bf-field">
+                    <span class="bf-label">Category</span>
+                    <div class="bf-chips" role="radiogroup" aria-label="Category">
+                        <label><input type="radio" name="category" value="" {% if not form.get('category') %}checked{% endif %}><span>None</span></label>
+                        {% for name in categories %}
+                        <label><input type="radio" name="category" value="{{ name }}" {% if form.get('category') == name %}checked{% endif %}><span>{{ name }}</span></label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="new_category">Or create a new category</label>
+                    <input class="bf-input" id="new_category" name="new_category" maxlength="60" autocomplete="off" placeholder="e.g. Seasonal Picks" value="{{ form.get('new_category', '') }}">
+                    <p class="bf-hint">If filled, it is used instead of the selection above.</p>
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="author">Author</label>
+                    <input class="bf-input" id="author" name="author" maxlength="100" value="{{ form.get('author', '') }}">
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="publish_date">Publish date</label>
+                    <input class="bf-input" type="date" id="publish_date" name="publish_date" min="2000-01-01" max="2100-12-31" value="{{ form.get('publish_date', '') }}">
+                    <p class="bf-hint">Empty means the day you publish. It changes the date shown and the order; it does not schedule the post.</p>
+                </div>
+            </section>
+
+            <section class="bf-card">
+                <h2 class="bf-card-title"><i class="fa-solid fa-link"></i> Related articles <small>Up to {{ related_limit }}</small></h2>
+                {% if other_posts %}
+                {# No name attribute: the search text is never submitted. #}
+                <div class="bf-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="relatedSearch" autocomplete="off" placeholder="Search articles" aria-label="Search related articles">
+                </div>
+                <div class="bf-related" id="relatedList">
+                    {% for item in other_posts %}
+                    <label data-search="{{ (item.title ~ ' ' ~ (item.category or ''))|lower }}">
+                        <input type="checkbox" name="related" value="{{ item.id }}" {% if item.id|string in selected_related %}checked{% endif %}>
+                        <span>{{ item.title }}{% if item.status != 'published' %} <em>(draft)</em>{% endif %}</span>
+                    </label>
+                    {% endfor %}
+                    <p class="bf-related-empty" id="relatedEmpty" hidden>No articles match your search.</p>
+                </div>
+                <p class="bf-selected" id="relatedCount" role="status"></p>
+                <p class="bf-hint">Tick none to choose automatically. Drafts appear only after they are published.</p>
+                {% else %}
+                <p class="bf-hint">Write another post to choose related articles.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</form>
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"
+    integrity="sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block scripts %}
+(() => {
+    const form = document.getElementById('blogForm');
+    const field = (id) => document.getElementById(id);
+    // A failed save re-renders the page with changes that are still unsaved.
+    let dirty = {{ (request.method == 'POST')|tojson }};
+
+    // Character counters, page address and search preview
+    const slugify = (text) => text.toLowerCase()
+        .replace(/[^\p{L}\p{N}_\s-]/gu, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+
+    const refresh = () => {
+        document.querySelectorAll('[data-count]').forEach((counter) => {
+            const length = field(counter.dataset.count).value.length;
+            const limit = Number(counter.dataset.limit);
+            counter.textContent = `${length} / ${limit}`;
+            counter.classList.toggle('is-over', length > limit);
+        });
+        const title = field('title').value.trim();
+        const slug = slugify(field('slug').value || title);
+        field('slug').placeholder = slugify(title) || 'created-from-the-title';
+        field('serpUrl').textContent = field('serpUrl').dataset.base + (slug || 'your-post');
+        field('serpTitle').textContent = field('seo_title').value || title || 'Your post title';
+        field('serpText').textContent = field('seo_description').value || field('excerpt').value
+            || 'The description of your post appears here.';
+    };
+    form.addEventListener('input', () => { dirty = true; refresh(); });
+    form.addEventListener('change', () => { dirty = true; });
+    refresh();
+
+    // Related articles: stop ticking once the limit is reached.
+    const relatedBoxes = [...form.querySelectorAll('input[name="related"]')];
+    const limitRelated = () => {
+        const selected = relatedBoxes.filter((box) => box.checked).length;
+        const full = selected >= {{ related_limit }};
+        relatedBoxes.forEach((box) => { box.disabled = full && !box.checked; });
+        const counter = field('relatedCount');
+        if (counter) counter.textContent = `${selected} of {{ related_limit }} selected`;
+    };
+    relatedBoxes.forEach((box) => box.addEventListener('change', limitRelated));
+    limitRelated();
+
+    // Searching only hides rows, so ticked articles stay selected.
+    const relatedSearch = field('relatedSearch');
+    if (relatedSearch) {
+        relatedSearch.addEventListener('input', (event) => {
+            event.stopPropagation(); // Searching is not an unsaved change.
+            const query = relatedSearch.value.trim().toLowerCase();
+            let visible = 0;
+            relatedBoxes.forEach((box) => {
+                const row = box.closest('label');
+                row.hidden = !row.dataset.search.includes(query);
+                if (!row.hidden) visible += 1;
+            });
+            field('relatedEmpty').hidden = visible > 0;
+            field('relatedList').scrollTop = 0;
+        });
+        relatedSearch.addEventListener('change', (event) => event.stopPropagation());
+        // Enter would otherwise save the post.
+        relatedSearch.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+    }
+
+    // Cover image
+    const drop = field('coverDrop');
+    const fileInput = field('cover');
+    const preview = field('coverPreview');
+    const clearButton = field('coverClear');
+    const errorText = field('coverError');
+    const savedCover = preview.getAttribute('src');
+    const maxBytes = {{ max_image_mb }} * 1024 * 1024;
+
+    const showCover = (source) => {
+        if (source) preview.src = source;
+        preview.hidden = !source;
+        drop.classList.toggle('has-image', Boolean(source));
+    };
+    const resetCover = (message) => {
+        fileInput.value = '';
+        showCover(savedCover);
+        clearButton.hidden = true;
+        errorText.textContent = message || '';
+        errorText.hidden = !message;
+    };
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return resetCover();
+        if (!/\.(jpe?g|png|webp)$/i.test(file.name)) return resetCover('Choose a JPG, PNG or WebP image.');
+        if (file.size > maxBytes) return resetCover('This image is larger than {{ max_image_mb }} MB.');
+        errorText.hidden = true;
+        clearButton.hidden = false;
+        showCover(URL.createObjectURL(file));
+    });
+    clearButton.addEventListener('click', () => resetCover());
+    ['dragenter', 'dragover'].forEach((name) => drop.addEventListener(name, () => drop.classList.add('is-over')));
+    ['dragleave', 'drop'].forEach((name) => drop.addEventListener(name, () => drop.classList.remove('is-over')));
+
+    window.addEventListener('beforeunload', (event) => {
+        if (dirty) event.preventDefault();
+    });
+    form.addEventListener('submit', () => { dirty = false; });
+
+    // The plain textarea stays usable if the editor script cannot load.
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!window.Quill) return;
+        const textarea = field('content');
+        const holder = field('editor');
+        holder.hidden = false;
+        textarea.hidden = true;
+        let uploading = 0;
+        const imageStatus = field('imageStatus');
+        const showStatus = (message) => {
+            imageStatus.textContent = message;
+            imageStatus.hidden = !message;
+        };
+        // Pictures are uploaded to the store's image library, then inserted by address.
+        const uploadImage = async (file, index) => {
+            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) return showStatus('Choose a JPG, PNG or WebP image.');
+            if (file.size > maxBytes) return showStatus('This image is larger than {{ max_image_mb }} MB.');
+            uploading += 1;
+            showStatus('Uploading image…');
+            try {
+                const data = new FormData();
+                data.append('image', file);
+                const response = await fetch({{ url_for('blog_admin.upload_image')|tojson }}, {
+                    method: 'POST',
+                    body: data,
+                    headers: { 'X-CSRFToken': form.elements.csrf_token.value },
+                });
+                const result = await response.json();
+                if (!response.ok || !result.url) throw new Error(result.error);
+                quill.insertEmbed(index, 'image', result.url, 'user');
+                quill.setSelection(index + 1, 0, 'silent');
+                showStatus('');
+            } catch (error) {
+                // A response that is not JSON usually means the sign-in or page token expired.
+                showStatus((error instanceof SyntaxError ? '' : error.message)
+                    || 'The image could not be uploaded. Reload the page and try again.');
+            } finally {
+                uploading -= 1;
+            }
+        };
+        const pickImage = () => {
+            const index = quill.getSelection(true).index;
+            const picker = document.createElement('input');
+            picker.type = 'file';
+            picker.accept = '.jpg,.jpeg,.png,.webp';
+            picker.addEventListener('change', () => {
+                if (picker.files[0]) uploadImage(picker.files[0], index);
+            });
+            picker.click();
+        };
+
+        const quill = new window.Quill(holder, {
+            theme: 'snow',
+            placeholder: 'Write your article here…',
+            formats: ['header', 'bold', 'italic', 'underline', 'blockquote', 'list', 'link', 'image'],
+            modules: {
+                toolbar: {
+                    container: [
+                        [{ header: [2, 3, 4, false] }],
+                        ['bold', 'italic', 'underline'],
+                        ['blockquote'],
+                        [{ list: 'ordered' }, { list: 'bullet' }],
+                        ['link', 'image'],
+                        ['clean'],
+                    ],
+                    handlers: { image: pickImage },
+                },
+                // Dropped and pasted pictures are uploaded the same way.
+                uploader: {
+                    mimetypes: ['image/jpeg', 'image/png', 'image/webp'],
+                    handler: (range, files) => files.forEach((file) => uploadImage(file, range.index)),
+                },
+            },
+        });
+        // Load saved content without moving the cursor into the editor.
+        quill.setContents(quill.clipboard.convert({ html: textarea.value }), 'silent');
+        if (!field('title').value) field('title').focus();
+
+        const countWords = () => {
+            const words = quill.getText().trim().split(/\s+/).filter(Boolean).length;
+            field('wordCount').textContent = words
+                ? `${words} words · ${Math.ceil(words / 200)} min read`
+                : 'Start writing your article.';
+        };
+        quill.on('text-change', (delta, previous, source) => {
+            if (source === 'user') dirty = true;
+            countWords();
+        });
+        countWords();
+
+        form.addEventListener('submit', (event) => {
+            if (uploading) {
+                event.preventDefault();
+                dirty = true;
+                showStatus('Wait for the image to finish uploading, then save again.');
+                return;
+            }
+            const hasContent = quill.getText().trim() || quill.root.querySelector('img');
+            textarea.value = hasContent ? quill.root.innerHTML : '';
+        });
+    });
+})();
+{% endblock %}

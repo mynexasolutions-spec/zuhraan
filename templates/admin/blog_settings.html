@@ -1,0 +1,570 @@
+{% extends 'admin/base.html' %}
+
+{% block head %}
+<style>
+    .bs { width: 100%; color: #334155; font-size: 15px; }
+
+    /* Title bar stays visible so Save is always reachable. */
+    .bs-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: -40px -40px 22px; padding: 18px 40px; border-bottom: 1px solid var(--border); background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(8px); }
+    .bs-bar h1 { color: #0f172a; font-size: 24px; font-weight: 600; line-height: 1.2; }
+    .bs-bar p { color: var(--text-muted); font-size: 13px; }
+    .bs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .bs-dirty { display: inline-flex; align-items: center; gap: 7px; margin-right: 6px; color: #b45309; font-size: 13px; font-weight: 600; }
+    .bs-dirty::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .bs-dirty[hidden] { display: none; }
+    .bs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: #334155; font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+    .bs-btn:hover { border-color: #94a3b8; }
+    .bs-btn--primary { border-color: var(--primary); background: var(--primary); box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.8); color: #fff; }
+    .bs-btn--primary:hover { border-color: #1d4ed8; background: #1d4ed8; }
+
+    /* Section tabs (not a <nav>: the admin sidebar styles every nav). */
+    .bs-menu { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+    .bs-menu h2 { display: none; }
+    .bs-tab { display: inline-flex; align-items: center; gap: 9px; padding: 9px 14px; border: 0; border-radius: 10px; background: transparent; color: #475569; font-family: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .bs-tab:hover { background: #f1f5f9; }
+    .bs-tab[aria-selected="true"] { background: var(--primary); color: #fff; }
+    .bs-off { padding: 1px 8px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 11px; }
+    .bs-off[hidden] { display: none; }
+
+    .bs-layout { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); align-items: start; gap: 22px; }
+    .bs-layout.is-wide { grid-template-columns: minmax(0, 1fr); }
+    .bs-layout.is-wide .bs-forms { display: none; }
+    .bs-panel { margin-bottom: 18px; }
+    .bs-panel[hidden] { display: none; }
+    .bs-card { margin-bottom: 18px; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+    .bs-card:last-child { margin-bottom: 0; }
+    .bs-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .bs-card h3 { color: #0f172a; font-size: 17px; font-weight: 600; }
+    .bs-card-head p { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+
+    .bs-switch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .bs-switch input { position: relative; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: #cbd5e1; appearance: none; cursor: pointer; transition: background 0.2s; }
+    .bs-switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+    .bs-switch input:checked { background: var(--primary); }
+    .bs-switch input:checked::after { transform: translateX(18px); }
+    .bs-switch input:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
+
+    .bs-field { display: block; margin-bottom: 16px; }
+    .bs-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    .bs-count { color: #94a3b8; font-weight: 500; }
+    .bs-input { display: block; width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: #0f172a; font-family: inherit; font-size: 14.5px; }
+    textarea.bs-input { min-height: 74px; line-height: 1.55; resize: vertical; }
+    .bs-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .bs-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; }
+    .bs-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    /* Too narrow for a counter beside each label; the inputs still enforce the limit. */
+    .bs-three .bs-count { display: none; }
+    .bs-group { margin-bottom: 14px; padding: 14px 14px 0; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; }
+    .bs-group h4 { margin-bottom: 10px; color: #0f172a; font-size: 13px; font-weight: 600; }
+    .bs-hint { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; }
+    .bs-card > .bs-field:last-child, .bs-card > .bs-group:last-child, .bs-card > .bs-pair:last-child > *, .bs-card > .bs-three:last-child > * { margin-bottom: 0; }
+
+    /* Image picker */
+    .bs-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px; border: 2px dashed #cbd5e1; border-radius: 12px; }
+    .bs-upload.is-over { border-color: var(--primary); background: #eff6ff; }
+    .bs-thumb { display: grid; flex: 0 0 168px; height: 112px; place-items: center; overflow: hidden; border-radius: 10px; background: #17100c; color: #94a3b8; font-size: 12px; text-align: center; }
+    .bs-thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .bs-thumb img[hidden], .bs-thumb span[hidden] { display: none; }
+    .bs-upload-body { flex: 1 1 180px; min-width: 0; }
+    .bs-upload-state { margin-bottom: 8px; color: #0f172a; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    .bs-file { position: relative; overflow: hidden; margin-bottom: 8px; }
+    .bs-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .bs-file:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    .bs-remove { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: #b91c1c; font-size: 13px; cursor: pointer; }
+    .bs-error { margin-top: 6px; color: #dc2626; font-size: 12.5px; font-weight: 600; }
+
+    /* Live preview: the real page, scaled to fit */
+    .bs-live { position: sticky; top: 100px; display: flex; flex-direction: column; height: calc(100vh - 120px); min-height: 480px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+    .bs-live-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .bs-live-bar strong { display: block; color: #0f172a; font-size: 14px; }
+    .bs-live-state { display: block; color: var(--text-muted); font-size: 12px; }
+    .bs-live-state.is-problem { color: #dc2626; font-weight: 600; }
+    .bs-devices { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f1f5f9; }
+    .bs-devices button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 0; border-radius: 7px; background: transparent; color: #475569; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .bs-devices button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15); color: var(--primary); }
+    .bs-stage { position: relative; flex: 1; overflow: hidden; background: #cbd5e1; }
+    .bs-stage iframe { position: absolute; top: 0; left: 0; border: 0; background: #fff; transform-origin: top left; }
+    .bs-stage[hidden], .pv-google[hidden] { display: none; }
+    .pv-google { margin: 20px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; overflow-wrap: anywhere; }
+    .pv-google small { color: #166534; font-size: 12px; }
+    .pv-google strong { display: block; margin: 3px 0; color: #1a0dab; font-size: 18px; font-weight: 500; }
+    .pv-google p { color: #475569; font-size: 13px; line-height: 1.5; }
+
+    @media (max-width: 1200px) {
+        .bs-layout { grid-template-columns: minmax(0, 1fr); }
+        .bs-menu { order: -2; }
+        .bs-live { position: static; order: -1; height: 70vh; }
+        .bs-devices .bs-wide { display: none; }
+    }
+    @media (max-width: 768px) {
+        .bs-bar { position: static; margin: 0 0 16px; padding: 0 0 14px; background: transparent; }
+        .bs-menu { flex-wrap: nowrap; overflow-x: auto; }
+        .bs-pair, .bs-three { grid-template-columns: minmax(0, 1fr); gap: 0; }
+        .bs-card { padding: 16px; }
+        .bs-thumb { flex-basis: 100%; height: 150px; }
+    }
+</style>
+{% endblock %}
+
+{% macro switch(name, label) %}
+<label class="bs-switch"><input type="checkbox" name="{{ name }}" value="1" {% if options[name] %}checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+
+{% macro text(name, label, limit, rows=0) %}
+<label class="bs-field">
+    <span class="bs-label">{{ label }}<span class="bs-count" data-count="{{ name }}"></span></span>
+    {% if rows %}
+    <textarea class="bs-input" name="{{ name }}" rows="{{ rows }}" maxlength="{{ limit }}">{{ options[name] }}</textarea>
+    {% else %}
+    <input class="bs-input" name="{{ name }}" maxlength="{{ limit }}" value="{{ options[name] }}">
+    {% endif %}
+</label>
+{% endmacro %}
+
+{% macro link(name, label) %}
+<label class="bs-field"><span class="bs-label">{{ label }}</span>
+    <input class="bs-input" name="{{ name }}" maxlength="300" value="{{ options[name] }}" placeholder="https://… or /shop">
+</label>
+{% endmacro %}
+
+{% macro button_pair(prefix, number) %}
+<div class="bs-group">
+    <h4>Button {{ number }}</h4>
+    <div class="bs-pair">
+        {{ text(prefix ~ '_button_' ~ number ~ '_label', 'Text', 40) }}
+        {{ link(prefix ~ '_button_' ~ number ~ '_link', 'Link') }}
+    </div>
+</div>
+{% endmacro %}
+
+{% macro image(name, label, hint, default_url='') %}
+<div class="bs-field">
+    <span class="bs-label">{{ label }}</span>
+    <div class="bs-upload" data-image-field="{{ name }}" data-default="{{ default_url }}" data-current="{{ options[name] }}">
+        <div class="bs-thumb"><img alt="Preview of the {{ label|lower }}" hidden><span>No image<br>(icon is shown)</span></div>
+        <div class="bs-upload-body">
+            <p class="bs-upload-state">{{ 'Your uploaded image' if options[name] else ('Default image, in use now' if default_url else 'No image yet') }}</p>
+            <span class="bs-btn bs-file"><i class="fa-solid fa-cloud-arrow-up"></i> Choose image
+                <input type="file" name="{{ name }}" accept=".jpg,.jpeg,.png,.webp" aria-label="Choose {{ label|lower }}"></span>
+            <p class="bs-hint">{{ hint }} JPG, PNG or WebP, up to {{ max_image_mb }} MB. You can also drop a file here.</p>
+            {% if options[name] %}
+            <label class="bs-remove"><input type="checkbox" name="remove_{{ name }}" value="1"> Remove my image and use the default</label>
+            {% endif %}
+            <p class="bs-error" role="alert" hidden></p>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro category_select(name) %}
+<label class="bs-field"><span class="bs-label">Opens category</span>
+    <select class="bs-input" name="{{ name }}">
+        <option value="">All articles</option>
+        {% for category in categories %}
+        <option value="{{ category }}" {% if options[name] == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+    </select>
+</label>
+{% endmacro %}
+
+{% macro tab(key, label, icon, switch_name='') %}
+<button type="button" class="bs-tab" role="tab" data-tab="{{ key }}" aria-selected="false">
+    <i class="fa-solid {{ icon }}"></i> {{ label }}
+    {% if switch_name %}<span class="bs-off" data-off="{{ switch_name }}" hidden>Off</span>{% endif %}
+</button>
+{% endmacro %}
+
+{% block content %}
+<form method="POST" enctype="multipart/form-data" class="bs" id="blogSettings">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="bs-bar">
+        <div>
+            <h1>Blog Page Settings</h1>
+            <p>Change the words, pictures and links of your blog pages.</p>
+        </div>
+        <div class="bs-actions">
+            <span class="bs-dirty" id="bsDirty" hidden>Unsaved changes</span>
+            <a href="{{ url_for('blog_admin.manage') }}" class="bs-btn"><i class="fa-solid fa-newspaper"></i> All Posts</a>
+            <a href="{{ url_for('blog.index') }}" class="bs-btn" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i> View Blog</a>
+            <button type="submit" class="bs-btn bs-btn--primary"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+        </div>
+    </div>
+
+    <div class="bs-layout">
+        <div class="bs-menu" role="tablist" aria-label="Settings sections">
+            <h2>Blog list page</h2>
+            {{ tab('banner', 'Top banner', 'fa-image') }}
+            {{ tab('topics', 'Topic boxes', 'fa-table-cells-large', 'topics_show') }}
+            {{ tab('soon', 'Coming soon', 'fa-bell') }}
+            {{ tab('search', 'Google & sharing', 'fa-magnifying-glass') }}
+            <h2>Article pages</h2>
+            {{ tab('article', 'Article page', 'fa-file-lines') }}
+            {{ tab('follow', 'Follow card', 'fa-user-plus', 'follow_show') }}
+            {{ tab('bottom', 'Bottom banner', 'fa-rectangle-ad', 'cta_show') }}
+        </div>
+
+        <div class="bs-forms">
+            <section class="bs-panel" data-panel="banner">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>Banner text</h3><p>The dark area at the top. Empty text is hidden.</p></div></div>
+                        {{ text('hero_kicker', 'Small label', 40) }}
+                        <div class="bs-three">
+                            {{ text('hero_heading_before', 'Heading start', 60) }}
+                            {{ text('hero_highlight', 'Orange word', 60) }}
+                            {{ text('hero_heading_after', 'Heading end', 60) }}
+                        </div>
+                        {{ text('hero_text', 'Description', 300, 3) }}
+                        {{ text('hero_button_label', 'Button text (scrolls to the articles)', 40) }}
+                    </div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>Banner picture</h3></div></div>
+                        {{ image('hero_image', 'Banner image', 'Best: a cut-out with a transparent background, about 1300 × 926 px.', url_for('static', filename='images/blog/hero_bottle.webp')) }}
+                        {{ text('hero_image_alt', 'Image description (alt text)', 200) }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="topics">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>Topic boxes</h3><p>A box with an empty title is hidden.</p></div>
+                            {{ switch('topics_show', 'Show boxes') }}
+                        </div>
+                        {% for number in ['1', '2', '3'] %}
+                        <div class="bs-group">
+                            <h4>Box {{ number }}</h4>
+                            <div class="bs-pair">
+                                {{ text('topic_' ~ number ~ '_title', 'Title', 40) }}
+                                {{ text('topic_' ~ number ~ '_text', 'Text', 80) }}
+                            </div>
+                            {{ category_select('topic_' ~ number ~ '_category') }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="soon">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>"Coming soon" message</h3><p>Visitors see it only while there are no published articles.</p></div></div>
+                        {{ text('soon_heading', 'Heading', 80) }}
+                        {{ text('soon_text', 'Text', 200, 2) }}
+                        {{ text('soon_label', 'Badge text', 40) }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="search">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>Google and sharing</h3><p>How the blog list page appears in search results and shared links.</p></div></div>
+                        {{ text('list_seo_title', 'Page title', 200) }}
+                        {{ text('list_seo_description', 'Description', 300, 3) }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="article">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>Share buttons</h3><p>WhatsApp, Facebook, X and Copy Link under the cover picture.</p></div>
+                            {{ switch('share_show', 'Show buttons') }}
+                        </div>
+                        {{ text('takeaway_heading', 'Key takeaway card heading', 60) }}
+                    </div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>More articles</h3><p>The list at the end of an article.</p></div>
+                            {{ switch('more_show', 'Show section') }}
+                        </div>
+                        {{ text('more_heading', 'Heading', 80) }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="follow">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>Follow card</h3><p>The box beside an article. Hiding it makes the article full width.</p></div>
+                            {{ switch('follow_show', 'Show card') }}
+                        </div>
+                        {{ text('follow_heading', 'Heading', 120) }}
+                        {{ text('follow_text', 'Text', 300, 2) }}
+                        {{ button_pair('follow', '1') }}
+                        {{ button_pair('follow', '2') }}
+                    </div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>Card picture</h3></div></div>
+                        {{ image('follow_image', 'Card image', 'Best fit 3:2. Shown instead of the icon.') }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="bs-panel" data-panel="bottom">
+                <div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>Bottom banner</h3><p>The dark banner at the end of the blog list and every article.</p></div>
+                            {{ switch('cta_show', 'Show banner') }}
+                        </div>
+                        <div class="bs-pair">
+                            {{ text('cta_heading', 'Heading', 80) }}
+                            {{ text('cta_highlight', 'Orange words', 80) }}
+                        </div>
+                        {{ text('cta_text', 'Text', 250, 2) }}
+                        {{ button_pair('cta', '1') }}
+                        {{ button_pair('cta', '2') }}
+                    </div>
+                    <div class="bs-card">
+                        <div class="bs-card-head"><div><h3>Corner picture</h3></div></div>
+                        {{ image('cta_image', 'Corner image', 'Replaces the flower in the lower left corner.', url_for('static', filename='images/blog/cta_flower.webp')) }}
+                    </div>
+                </div>
+            </section>
+
+            <p class="bs-hint">Links start with https://, / (a page on this site, such as /shop), mailto: or tel:. A button is hidden when its text or link is empty.</p>
+        </div>
+
+        <div class="bs-live">
+            <div class="bs-live-bar">
+                <div>
+                    <strong>Live preview</strong>
+                    <span class="bs-live-state" id="bsPreviewState" role="status">Loading…</span>
+                </div>
+                <div class="bs-devices" role="group" aria-label="Preview size">
+                    <button type="button" data-device="desktop" aria-pressed="true"><i class="fa-solid fa-desktop"></i> Desktop</button>
+                    <button type="button" data-device="mobile" aria-pressed="false"><i class="fa-solid fa-mobile-screen"></i> Mobile</button>
+                    <button type="button" class="bs-wide" id="bsWide" aria-pressed="false" title="Hide the form to see a bigger preview"><i class="fa-solid fa-expand"></i> Bigger</button>
+                </div>
+            </div>
+            {# Scripts stay disabled inside the frame. #}
+            <div class="bs-stage" id="bsStage"><iframe id="bsFrame" sandbox="allow-same-origin" title="Preview of the blog page" tabindex="-1"></iframe></div>
+            <div class="pv-google" id="bsGoogle" hidden>
+                <small>{{ url_for('blog.index', _external=True) }}</small>
+                <strong data-text="list_seo_title"></strong>
+                <p data-text="list_seo_description"></p>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+(() => {
+    const form = document.getElementById('blogSettings');
+    const all = (selector) => [...form.querySelectorAll(selector)];
+    const value = (name) => form.elements[name].value.trim();
+    const MAX_BYTES = {{ max_image_mb }} * 1024 * 1024;
+    const pictures = {};
+
+    // Keeps the counters, "Off" tags and the search result preview in step with the fields.
+    const refresh = () => {
+        all('[data-text]').forEach((element) => {
+            element.textContent = value(element.dataset.text);
+        });
+        all('[data-off]').forEach((element) => {
+            element.hidden = form.elements[element.dataset.off].checked;
+        });
+        all('[data-count]').forEach((element) => {
+            const field = form.elements[element.dataset.count];
+            element.textContent = `${field.value.length} / ${field.maxLength}`;
+        });
+    };
+
+    // The preview is the real page, rendered by the server from the unsaved fields.
+    const PREVIEW_URL = {{ url_for('blog_admin.preview_page')|tojson }};
+    const stage = document.getElementById('bsStage');
+    const frame = document.getElementById('bsFrame');
+    const state = document.getElementById('bsPreviewState');
+    const WIDTHS = { desktop: 1280, mobile: 390 };
+    const TARGETS = { topics: '.journal-topics', soon: '.journal-soon', article: '.post-share', follow: '.post-follow', bottom: '.blog-cta' };
+    const FIELD_TARGETS = { share_show: '.post-share', takeaway_heading: '.post-takeaway', more_show: '.post-more', more_heading: '.post-more' };
+    let device = 'desktop';
+    let panel = 'banner';
+    let focused = '';
+    let timer = null;
+    let latest = 0;
+
+    const say = (message, problem) => {
+        state.textContent = message;
+        state.classList.toggle('is-problem', Boolean(problem));
+    };
+    const fit = () => {
+        const width = WIDTHS[device];
+        const scale = Math.min(1, stage.clientWidth / width);
+        frame.style.width = `${width}px`;
+        frame.style.height = `${stage.clientHeight / scale}px`;
+        frame.style.transform = `scale(${scale})`;
+        frame.style.left = `${Math.max(0, (stage.clientWidth - width * scale) / 2)}px`;
+    };
+    // Bring the part being edited into view.
+    const scrollToPart = () => {
+        const page = frame.contentDocument;
+        if (!page || !page.body) return;
+        const selector = (panel === 'article' && FIELD_TARGETS[focused]) || TARGETS[panel];
+        const part = selector && page.querySelector(selector);
+        const root = page.documentElement;
+        root.style.scrollBehavior = 'auto';
+        root.scrollTop = part ? part.getBoundingClientRect().top + root.scrollTop - 130 : 0;
+        const header = page.querySelector('body > nav');
+        if (header && page.body.classList.contains('blog-listing')) header.classList.toggle('is-top', root.scrollTop < 8);
+        if (selector && !part) say('This part is switched off or empty, so the page does not show it.');
+    };
+    frame.addEventListener('load', () => {
+        const page = frame.contentDocument;
+        if (!page || !page.body || !page.body.childElementCount) return;
+        page.querySelector('.nav-links a[href="/blog"]')?.classList.add('is-active');
+        // Pictures chosen but not uploaded yet.
+        page.querySelectorAll('img[src*="#preview-"]').forEach((picture) => {
+            const source = pictures[picture.getAttribute('src').split('#preview-')[1]];
+            if (source) picture.src = source;
+        });
+        say('Exactly as on the site. Not saved until you press Save.');
+        scrollToPart();
+    });
+
+    const render = async () => {
+        const google = panel === 'search';
+        stage.hidden = google;
+        document.getElementById('bsGoogle').hidden = !google;
+        if (google) return say('How the blog page appears in search results.');
+        fit();
+        latest += 1;
+        const request = latest;
+        const data = new FormData(form);
+        // The files themselves are not needed to draw the page.
+        all('input[type="file"]').forEach((input) => {
+            data.delete(input.name);
+            if (input.files.length) data.set(`preview_new_${input.name}`, '1');
+        });
+        data.set('panel', panel);
+        say('Updating…');
+        try {
+            const response = await fetch(PREVIEW_URL, { method: 'POST', body: data });
+            const result = await response.json();
+            if (request !== latest) return;
+            if (!response.ok || !result.html) return say(result.error || 'The preview could not be loaded.', true);
+            frame.srcdoc = result.html;
+        } catch (error) {
+            if (request === latest) say('The preview could not be loaded. Reload this page and try again.', true);
+        }
+    };
+    const renderSoon = () => {
+        clearTimeout(timer);
+        timer = setTimeout(render, 500);
+    };
+
+    document.querySelectorAll('[data-device]').forEach((button) => button.addEventListener('click', () => {
+        device = button.dataset.device;
+        document.querySelectorAll('[data-device]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        fit();
+        scrollToPart();
+    }));
+    document.getElementById('bsWide').addEventListener('click', (event) => {
+        const wide = form.querySelector('.bs-layout').classList.toggle('is-wide');
+        event.currentTarget.setAttribute('aria-pressed', String(wide));
+        fit();
+    });
+    window.addEventListener('resize', fit);
+    form.addEventListener('focusin', (event) => {
+        if (!event.target.name) return;
+        focused = event.target.name;
+        if (panel === 'article') scrollToPart();
+    });
+
+    // Image pickers show a chosen file straight away, before it is saved.
+    all('.bs-upload').forEach((box) => {
+        const name = box.dataset.imageField;
+        const input = box.querySelector('input[type="file"]');
+        const picture = box.querySelector('.bs-thumb img');
+        const empty = box.querySelector('.bs-thumb span');
+        const state = box.querySelector('.bs-upload-state');
+        const error = box.querySelector('.bs-error');
+        const remove = box.querySelector(`input[name="remove_${name}"]`);
+        const savedText = state.textContent;
+
+        const show = () => {
+            const file = input.files[0];
+            const removing = remove && remove.checked;
+            const source = file ? URL.createObjectURL(file)
+                : (removing ? '' : box.dataset.current) || box.dataset.default;
+            pictures[name] = source;
+            if (source) picture.src = source;
+            picture.hidden = !source;
+            empty.hidden = Boolean(source);
+            state.textContent = file ? `New: ${file.name} (press Save to apply)`
+                : removing ? 'Will be removed when you save' : savedText;
+        };
+        input.addEventListener('change', () => {
+            const file = input.files[0];
+            let problem = '';
+            if (file && !/\.(jpe?g|png|webp)$/i.test(file.name)) problem = 'Choose a JPG, PNG or WebP image.';
+            else if (file && file.size > MAX_BYTES) problem = 'This image is larger than {{ max_image_mb }} MB.';
+            if (problem) input.value = '';
+            error.textContent = problem;
+            error.hidden = !problem;
+            show();
+            renderSoon();
+        });
+        if (remove) remove.addEventListener('change', show);
+        ['dragenter', 'dragover'].forEach((type) => box.addEventListener(type, (event) => {
+            event.preventDefault();
+            box.classList.add('is-over');
+        }));
+        ['dragleave', 'drop'].forEach((type) => box.addEventListener(type, () => box.classList.remove('is-over')));
+        box.addEventListener('drop', (event) => {
+            event.preventDefault();
+            if (!event.dataTransfer.files.length) return;
+            input.files = event.dataTransfer.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        show();
+    });
+
+    // Tabs. Hidden panels are still submitted with the form.
+    const tabs = all('.bs-tab');
+    const panels = all('.bs-panel');
+    const STORE = 'zuhraanBlogSettingsTab';
+    const open = (key) => {
+        if (!panels.some((panel) => panel.dataset.panel === key)) key = panels[0].dataset.panel;
+        panels.forEach((item) => { item.hidden = item.dataset.panel !== key; });
+        tabs.forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === key)));
+        try {
+            sessionStorage.setItem(STORE, key);
+        } catch (error) { /* The tabs work without it. */ }
+        panel = key;
+        focused = '';
+        render();
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => open(tab.dataset.tab)));
+    let first = location.hash.slice(1);
+    try {
+        first = first || sessionStorage.getItem(STORE);
+    } catch (error) { /* Start with the first tab. */ }
+    open(first);
+
+    // A failed save re-renders the page with changes that are still unsaved.
+    let dirty = false;
+    const markDirty = (state) => {
+        dirty = state;
+        document.getElementById('bsDirty').hidden = !state;
+    };
+    markDirty({{ (request.method == 'POST')|tojson }});
+    ['input', 'change'].forEach((type) => form.addEventListener(type, () => {
+        markDirty(true);
+        refresh();
+        renderSoon();
+    }));
+    form.addEventListener('submit', () => { dirty = false; });
+    window.addEventListener('beforeunload', (event) => {
+        if (dirty) event.preventDefault();
+    });
+    refresh();
+})();
+{% endblock %}

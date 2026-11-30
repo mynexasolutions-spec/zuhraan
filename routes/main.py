@@ -607,6 +607,8 @@ def shop():
         products=products,
         active_cat=active_category.id if active_category else None,
         active_sort=sort,
+        # Left out of links when it is the default.
+        link_sort=sort if sort != 'newest' else None,
         active_sale=on_sale,
         active_min_price=min_price,
         active_max_price=max_price,

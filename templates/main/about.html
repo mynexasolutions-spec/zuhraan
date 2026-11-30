@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% block title %}{{ content.seo_title }}{% endblock %}
+{# A short custom title falls back to the fuller default. #}
+{% block title %}{% if content.seo_title|length >= 30 %}{{ content.seo_title }}{% else %}{{ super() }}{% endif %}{% endblock %}
 
 {% block extra_css %}
 <style>

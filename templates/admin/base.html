@@ -292,6 +292,10 @@
                 <i class="fa-solid fa-info-circle"></i>
                 <span>About Us</span>
             </a>
+            <a href="{{ url_for('blog_admin.manage') }}" class="{% if request.blueprint == 'blog_admin' %}active{% endif %}">
+                <i class="fa-solid fa-newspaper"></i>
+                <span>Blog</span>
+            </a>
             <a href="{{ url_for('admin.manage_settings') }}" class="{% if 'settings' in request.endpoint %}active{% endif %}">
                 <i class="fa-solid fa-gear"></i>
                 <span>Settings</span>

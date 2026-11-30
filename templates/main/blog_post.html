@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% from 'components/blog_icons.html' import icon, category_icon %}
+
+{% set page_title = post.seo_title or post.title %}
+{% set page_description = post.seo_description or post.excerpt or 'Read this article from Zuhraan.' %}
+{% set post_url = url_for('blog.post', slug=post.slug, _external=True) %}
+
+{% block title %}{{ page_title }} - Zuhraan{% endblock %}
+{% block description %}{{ page_description }}{% endblock %}
+{% block og_title %}{{ post.seo_title or post.title }}{% endblock %}
+{% block og_description %}{{ post.seo_description or post.excerpt or '' }}{% endblock %}
+{% block twitter_title %}{{ post.seo_title or post.title }}{% endblock %}
+{% block twitter_description %}{{ post.seo_description or post.excerpt or '' }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css') }}">
+{% endblock %}
+
+{% block body_class %}blog-detail{% endblock %}
+
+{% block content %}
+<div class="blog-progress" id="blogProgress"></div>
+
+<div class="post">
+    {# Not a <nav>: base.css styles every nav as the fixed site header. #}
+    <div class="post-breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a> <span aria-hidden="true">/</span>
+        <a href="{{ url_for('blog.index') }}">Blog</a> <span aria-hidden="true">/</span>
+        <span>{{ post.title }}</span>
+    </div>
+
+    {% set before, marked, after = blog_title_parts(post.title, post.highlight_word) %}
+    <h1 class="post-title">{{ before }}{% if marked %}<em>{{ marked }}</em>{% endif %}{{ after }}</h1>
+    <div class="post-meta">
+        <span>{{ icon('calendar') }}{{ (post.published_at or post.created_at).strftime('%d %B %Y') }}</span>
+        <span>{{ icon('clock') }}{{ blog_read_minutes(content) }} min read</span>
+        <span>{{ icon('user') }}{{ post.author or 'Zuhraan Team' }}</span>
+        {% if post.category %}<span>{{ icon('tag') }}{{ post.category }}</span>{% endif %}
+    </div>
+
+    <div class="post-layout {% if not blog_page.follow_show %}post-layout--full{% endif %}">
+        <article class="post-main">
+            {% if post.cover_image %}
+            <img class="post-cover" src="{{ blog_image(post.cover_image, 1500) }}" alt="{{ post.cover_image_alt or post.title }}"
+                width="1500" height="1000" fetchpriority="high">
+            {% endif %}
+
+            {% if blog_page.share_show %}
+            <div class="post-share">
+                <span class="post-share-label">Share this article</span>
+                <a target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ (post.title ~ ' ' ~ post_url)|urlencode }}">
+                    <img src="{{ url_for('static', filename='images/icons/whatsapp.png') }}" alt="">WhatsApp
+                </a>
+                <a target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/sharer/sharer.php?u={{ post_url|urlencode }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877f2" /><path fill="#fff" d="M13.200 23v-8h2.600l.4-3.100h-3V10c0-.9.300-1.500 1.600-1.500h1.600V5.700c-.3 0-1.200-.1-2.300-.1-2.300 0-3.900 1.400-3.900 4v2.300H7.600V15h2.600v8z" /></svg>Facebook
+                </a>
+                <a target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ post_url|urlencode }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#111" d="M18.200 2.500h3.300l-7.200 8.200L22.800 21.500h-6.600l-5.200-6.700-5.900 6.700H1.800l7.700-8.800L1.300 2.500h6.800l4.7 6.200zM17 19.600h1.800L7.100 4.300H5.100z" /></svg>X
+                </a>
+                <button type="button" id="blogCopyLink" data-url="{{ post_url }}">{{ icon('link') }}Copy Link</button>
+            </div>
+            {% endif %}
+
+            {% if post.excerpt %}
+            <div class="post-lede">
+                {{ category_icon(post.category) }}
+                <p>{{ post.excerpt }}</p>
+            </div>
+            {% endif %}
+
+            {# content is sanitized server-side in routes/blog.py #}
+            <div class="post-content">{{ content|safe }}</div>
+
+            {% if post.takeaway %}
+            <div class="post-takeaway">
+                {% if blog_page.takeaway_heading %}<h2>{{ blog_page.takeaway_heading }}</h2>{% endif %}
+                <p>{{ post.takeaway }}</p>
+            </div>
+            {% endif %}
+        </article>
+
+        {% if blog_page.follow_show %}
+        <aside class="post-side">
+            <div class="post-follow">
+                {% if blog_page.follow_image %}
+                <img class="post-follow-image" src="{{ blog_page.follow_image }}" alt="" loading="lazy">
+                {% else %}
+                <span class="post-follow-icon">{{ icon('spark') }}</span>
+                {% endif %}
+                {% if blog_page.follow_heading %}<h2>{{ blog_page.follow_heading }}</h2>{% endif %}
+                {% if blog_page.follow_text %}<p>{{ blog_page.follow_text }}</p>{% endif %}
+                {% for number in ('1', '2') %}
+                {% set label = blog_page['follow_button_' ~ number ~ '_label'] %}
+                {% set link = blog_page['follow_button_' ~ number ~ '_link'] %}
+                {% if label and link %}
+                <a href="{{ link }}" {% if link.startswith('http') %}target="_blank" rel="noopener noreferrer"{% endif %}
+                    class="post-follow-btn {% if number == '2' %}post-follow-btn--ghost{% endif %}">{{ label }}</a>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </aside>
+        {% endif %}
+    </div>
+
+    {% if blog_page.more_show and related %}
+    <section class="post-more">
+        {% if blog_page.more_heading %}<h2>{{ blog_page.more_heading }}</h2>{% endif %}
+        <div class="post-more-grid">
+            {% for item in related %}
+            <a href="{{ url_for('blog.post', slug=item.slug) }}" class="post-more-card">
+                <img src="{{ blog_image(item.cover_image, 720) }}" alt="{{ item.cover_image_alt or item.title }}"
+                    width="720" height="480" loading="lazy">
+                <h3>{{ item.title }}</h3>
+                <small>{{ icon('clock') }}{{ blog_read_minutes(item.content) }} min read</small>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+{% include 'components/blog_cta.html' %}
+
+<script>
+    (() => {
+        const bar = document.getElementById('blogProgress');
+        const updateProgress = () => {
+            const page = document.documentElement;
+            const scrollable = page.scrollHeight - page.clientHeight;
+            const ratio = scrollable > 0 ? Math.min(1, page.scrollTop / scrollable) : 0;
+            bar.style.transform = `scaleX(${ratio})`;
+        };
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+
+        const copy = document.getElementById('blogCopyLink');
+        if (!copy) return;
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(copy.dataset.url);
+                window.showToast('Link copied.', 'success');
+            } catch (error) {
+                window.showToast(copy.dataset.url, 'info');
+            }
+        });
+    })();
+</script>
+{% endblock %}

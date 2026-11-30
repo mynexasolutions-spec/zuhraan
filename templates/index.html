@@ -1,6 +1,5 @@
 {% extends 'base.html' %}
 
-{% block title %}Zuhraan — Premium Fragrances Collection{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -17,7 +16,7 @@
             <img src="{{ url_for('static', filename='images/logo/About_without_logo.png') }}" alt="About Zuhraan" class="left-card-logo">
             <div class="left-card-body">
                 <a href="{{ url_for('main.about') }}" class="left-card-link">
-                    <h4>About Us</h4>
+                    <span class="card-title">About Us</span>
                     <p>Discover Our Story</p>
                 </a>
             </div>
@@ -39,7 +38,7 @@
                     <div class="swiper-wrapper">
                         {% for offer in offers %}
                         <div class="swiper-slide">
-                            <img class="hero-main-img" src="{{ get_image_url(offer.image) }}" alt="Offer Banner">
+                            <img class="hero-main-img" src="{{ get_image_url(offer.image) }}" alt="Zuhraan offer {{ loop.index }}" {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
                         </div>
                         {% endfor %}
                     </div>
@@ -66,8 +65,8 @@
             aria-label="View {% if hero_products %}{{ hero_products[0].name }}{% else %}Signature Scent{% endif %} details">
             <div class="right-top-card" id="heroRightCard">
                 <div class="rtc-head">
-                    <h4 id="heroProductTitle">{% if hero_products %}{{ hero_products[0].name }}{% else %}Signature
-                        Scent{% endif %}</h4>
+                    <span class="card-title" id="heroProductTitle">{% if hero_products %}{{ hero_products[0].name }}{% else %}Signature
+                        Scent{% endif %}</span>
                 </div>
                 <div class="hero-product-img-wrap">
                     {% if hero_products %}
@@ -164,7 +163,7 @@
             {% else %}
             {% for cat in categories %}
             <a href="{{ url_for('main.shop', cat=cat.id) }}" class="category-card">
-                <img src="{{ get_image_url(cat.image) }}" alt="{{ cat.name }}">
+                <img src="{{ get_image_url(cat.image) }}" alt="{{ cat.name }}" loading="lazy">
                 <div class="cat-overlay"></div>
                 <div class="cat-content">
                     <h3 class="cat-title">{{ cat.name }}</h3>
@@ -183,7 +182,7 @@
 
 <div class="section-bg-white">
     <section class="full-width-banner">
-        <img src="{{ get_image_url('images/banner/element_4.png') }}" alt="Promotional Banner">
+        <img src="{{ get_image_url('images/banner/element_4.png') }}" alt="Promotional Banner" loading="lazy">
     </section>
 </div>
 
@@ -191,20 +190,20 @@
 {% if media_url %}
 <section class="homepage-video-section">
     {% if media_type == 'video' %}
-    <video autoplay muted loop playsinline class="homepage-video">
-        <source src="{{ media_url }}" type="video/mp4">
+    <video muted loop playsinline preload="none" class="homepage-video" data-lazy-video>
+        <source data-src="{{ media_url }}" type="video/mp4">
     </video>
     {% else %}
-    <img src="{{ media_url }}" alt="Zuhraan Atmosphere" class="homepage-video">
+    <img src="{{ optimise_image(media_url) }}" alt="Zuhraan Atmosphere" class="homepage-video" loading="lazy">
     {% endif %}
 </section>
 {% elif hero_about_image_url %}
 <section class="homepage-video-section">
-    <img src="{{ get_image_url(hero_about_image_url) }}" alt="About Zuhraan" class="homepage-video">
+    <img src="{{ get_image_url(hero_about_image_url) }}" alt="About Zuhraan" class="homepage-video" loading="lazy">
 </section>
 {% elif about_page and about_page.home_about_image %}
 <section class="homepage-video-section">
-    <img src="{{ get_image_url(about_page.home_about_image, (about_page.home_about_image_pub_id or '') + '|' + (about_page.updated_at.timestamp() if about_page.updated_at else '')) }}" alt="About Zuhraan" class="homepage-video">
+    <img src="{{ get_image_url(about_page.home_about_image, (about_page.home_about_image_pub_id or '') + '|' + (about_page.updated_at.timestamp() if about_page.updated_at else '')) }}" alt="About Zuhraan" class="homepage-video" loading="lazy">
 </section>
 {% endif %}
 
@@ -217,16 +216,16 @@
                     {% if story_images %}
                     {% for image in story_images %}
                     <div class="swiper-slide">
-                        <img src="{{ get_image_url(image.url, image.public_id or '') }}" alt="The Zuhraan Story image {{ loop.index }}" class="about-img">
+                        <img src="{{ get_image_url(image.url, image.public_id or '') }}" alt="The Zuhraan Story image {{ loop.index }}" class="about-img" loading="lazy">
                     </div>
                     {% endfor %}
                     {% elif about_page and about_page.home_about_image %}
                     <div class="swiper-slide">
-                        <img src="{{ get_image_url(about_page.home_about_image, (about_page.home_about_image_pub_id or '') + '|' + (about_page.updated_at.timestamp() if about_page.updated_at else '')) }}" alt="About Zuhraan" class="about-img">
+                        <img src="{{ get_image_url(about_page.home_about_image, (about_page.home_about_image_pub_id or '') + '|' + (about_page.updated_at.timestamp() if about_page.updated_at else '')) }}" alt="About Zuhraan" class="about-img" loading="lazy">
                     </div>
                     {% else %}
                     <div class="swiper-slide">
-                        <img src="https://images.unsplash.com/photo-1594035910387-fea47794261f?w=800&h=800&fit=crop&q=80" alt="Perfume reflection" class="about-img">
+                        <img src="https://images.unsplash.com/photo-1594035910387-fea47794261f?w=800&h=800&fit=crop&q=80" alt="Perfume reflection" class="about-img" loading="lazy">
                     </div>
                     {% endif %}
                 </div>
@@ -302,10 +301,10 @@
                     <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link">
                         <div class="product-card">
                             <div class="product-img-box">
-                                <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}" alt="{{ product.name }}">
+                                <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}" alt="{{ product.name }}" loading="lazy">
                             </div>
                             <div class="product-card-body">
-                                <h4>{{ product.name }}</h4>
+                                <h3 class="product-name">{{ product.name }}</h3>
                                 {% if first_variant %}
                                 <p class="price">
                                     {% if first_variant.original_price and first_variant.original_price > first_variant.price %}
@@ -358,10 +357,10 @@
                     <div class="product-img-box">
                         {% set img_list = product.images.split(',') if product.images else [] %}
                         <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}"
-                            alt="{{ product.name }}">
+                            alt="{{ product.name }}" loading="lazy">
                     </div>
                     <div class="product-card-body">
-                        <h4>{{ product.name }}</h4>
+                        <h3 class="product-name">{{ product.name }}</h3>
                         {% if first_variant %}
                         <p class="price">
                             {% if isOnSale %}<span class="old-price"
@@ -393,7 +392,7 @@
             <div class="reels-swiper-wrapper swiper-wrapper">
                 {% for reel in reels %}
                 <article class="reel-card swiper-slide">
-                    <video class="reel-video" src="{{ reel.url }}" autoplay muted loop playsinline preload="metadata"
+                    <video class="reel-video" data-src="{{ reel.url }}" data-lazy-video muted loop playsinline preload="none"
                         aria-label="{{ reel.title }} fragrance reel">
                         Your browser does not support HTML video.
                     </video>
@@ -425,7 +424,7 @@
 {% if bottom_banner_url %}
 <section class="bottom-banner-section">
     <div class="bottom-banner-wrap">
-        <img src="{{ bottom_banner_url }}" alt="Zuhraan Banner" class="bottom-banner-img">
+        <img src="{{ optimise_image(bottom_banner_url) }}" alt="Zuhraan Banner" class="bottom-banner-img" loading="lazy">
     </div>
 </section>
 {% endif %}
@@ -553,6 +552,31 @@
             nextBtn.addEventListener('click', () => reelsSwiper.slideNext());
             prevBtn.addEventListener('click', () => reelsSwiper.slidePrev());
         }
+
+        // Load and play each video as it approaches the screen. Runs after the
+        // carousel is built, so duplicated slides are included.
+        const videos = document.querySelectorAll('video[data-lazy-video]');
+        const start = (video) => {
+            [video, ...video.querySelectorAll('source')].forEach((item) => {
+                if (item.dataset.src) {
+                    item.src = item.dataset.src;
+                    delete item.dataset.src;
+                }
+            });
+            video.load();
+            video.play().catch(() => { /* The browser may block autoplay. */ });
+        };
+        if (!('IntersectionObserver' in window)) {
+            videos.forEach(start);
+            return;
+        }
+        const observer = new IntersectionObserver((entries) => {
+            entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+                observer.unobserve(entry.target);
+                start(entry.target);
+            });
+        }, { rootMargin: '300px' });
+        videos.forEach((video) => observer.observe(video));
     });
 </script>
 {% endblock %}

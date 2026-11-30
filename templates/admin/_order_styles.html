@@ -1,0 +1,28 @@
+{# Shared by the order list and the order detail page. #}
+<style>
+    .od { max-width: 1360px; margin: 0 auto; color: #334155; font-size: 15px; }
+    .od-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+    .od-top h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: #0f172a; font-size: 28px; font-weight: 600; line-height: 1.2; }
+    .od-top p { margin-top: 4px; color: var(--text-muted); }
+
+    .od-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: #334155; font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s; }
+    .od-btn:hover { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    .od-btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+    .od-btn--primary { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .od-btn--primary:hover { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+    .od-btn--danger { border-color: #ef4444; background: #ef4444; color: #fff; }
+    .od-btn--danger:hover { border-color: #dc2626; background: #dc2626; color: #fff; }
+
+    .od-badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 11px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 600; text-transform: capitalize; white-space: nowrap; }
+    .od-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .od-badge--pending { background: #fef3c7; color: #92400e; }
+    .od-badge--processing { background: #e0e7ff; color: #3730a3; }
+    .od-badge--shipped { background: #e0f2fe; color: #075985; }
+    .od-badge--delivered, .od-badge--paid { background: #dcfce7; color: #166534; }
+    .od-badge--cancelled, .od-badge--unpaid { background: #fee2e2; color: #991b1b; }
+
+    .od-muted { color: var(--text-muted); font-size: 13px; }
+    .od-empty { padding: 48px 24px; border: 2px dashed #cbd5e1; border-radius: 14px; background: #fff; color: var(--text-muted); text-align: center; }
+    .od-empty[hidden] { display: none; }
+    .od-empty i { display: block; margin-bottom: 12px; color: var(--primary); font-size: 32px; }
+</style>

@@ -1,0 +1,26 @@
+{# Wording, links and image are edited under Admin > Blog > Page Settings. #}
+{% if blog_page.cta_show %}
+<section class="blog-cta">
+    <img class="blog-cta-flower {% if blog_page.cta_image %}is-custom{% endif %}"
+        src="{{ blog_page.cta_image or url_for('static', filename='images/blog/cta_flower.webp') }}" alt="" loading="lazy">
+    <img class="blog-cta-leaves" src="{{ url_for('static', filename='images/blog/cta_leaves.webp') }}" alt="" loading="lazy">
+    {% if blog_page.cta_heading or blog_page.cta_highlight %}
+    <h2>{{ blog_page.cta_heading }}{% if blog_page.cta_highlight %} <em>{{ blog_page.cta_highlight }}</em>{% endif %}</h2>
+    {% endif %}
+    {% if blog_page.cta_text %}<p>{{ blog_page.cta_text }}</p>{% endif %}
+    <div class="blog-cta-actions">
+        {% if blog_page.cta_button_1_label and blog_page.cta_button_1_link %}
+        <a href="{{ blog_page.cta_button_1_link }}" class="journal-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /></svg>
+            {{ blog_page.cta_button_1_label }}
+        </a>
+        {% endif %}
+        {% if blog_page.cta_button_2_label and blog_page.cta_button_2_link %}
+        <a href="{{ blog_page.cta_button_2_link }}" class="journal-btn journal-btn--ghost">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.2A8.4 8.4 0 1 1 21 11.500z" /><path d="M8.5 11.500h.01M12 11.500h.01M15.500 11.500h.01" /></svg>
+            {{ blog_page.cta_button_2_label }}
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}

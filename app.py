@@ -18,8 +18,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from models import db, Category, User, Setting, AboutPage, ContactMessage, GoKwikCheckoutSession
 from routes.main import main_bp
 from routes.admin import admin_bp
+from routes.blog import blog_bp, blog_admin_bp
 from routes.gokwik import gokwik_api_bp, gokwik_storefront_bp
 from routes.ithink import apply_ithink_tracking
+from seo import init_seo, optimise_image
 from gokwik_client import (
     GoKwikRequestError,
     is_gokwik_payment_method,
@@ -105,6 +107,8 @@ app.config['SESSION_COOKIE_SECURE'] = environment_flag(
     'SESSION_COOKIE_SECURE',
     is_production_runtime(),
 )
+# The one public address of the store, used for canonical links and the sitemap.
+app.config['SITE_URL'] = os.environ.get('SITE_URL', 'https://zuhraanofficial.com').strip().rstrip('/')
 app.config['META_PIXEL_ID'] = os.environ.get(
     'META_PIXEL_ID',
     '2200260290560993',
@@ -222,6 +226,7 @@ def utility_processor():
         if not image_path:
             return "/static/images/banner/zuhran_2.webp"
         if image_path.startswith('http'):
+            image_path = optimise_image(image_path)
             # Add cache-busting parameter for Cloudinary URLs
             if cache_bust:
                 separator = '&' if '?' in image_path else '?'
@@ -515,8 +520,11 @@ def clean_html(text):
 # Register Blueprints
 app.register_blueprint(main_bp)
 app.register_blueprint(admin_bp)
+app.register_blueprint(blog_bp)
+app.register_blueprint(blog_admin_bp)
 app.register_blueprint(gokwik_storefront_bp)
 app.register_blueprint(gokwik_api_bp)
+init_seo(app)
 
 # Exempt webhook route and AJAX API routes from CSRF
 csrf.exempt("routes.main.payment_webhook")

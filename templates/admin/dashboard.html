@@ -91,7 +91,7 @@
                 {% endif %}
                 {% for order in recent_orders %}
                 <tr>
-                    <td>#{{ order.id }}</td>
+                    <td><a href="{{ url_for('admin.view_order', order_id=order.id) }}">#{{ order.id }}</a></td>
                     <td>{{ order.customer_name }}</td>
                     <td><span class="badge badge-pending">{{ order.status }}</span></td>
                     <td><span class="badge badge-paid">{{ order.payment_status }}</span></td>
