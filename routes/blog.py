@@ -11,6 +11,7 @@ import cloudinary.uploader
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from sqlalchemy import case, false
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import selectinload
 from werkzeug.datastructures import FileStorage
 
 from about_cms import MAX_IMAGE_MB, delete_asset_from_cloudinary, validate_image
@@ -21,7 +22,7 @@ from blog_settings import (
     save_blog_settings,
     settings_from_form,
 )
-from models import BlogPost, db, utcnow_naive
+from models import BlogPost, Product, Setting, db, utcnow_naive
 from routes.admin import admin_required, slugify
 
 blog_bp = Blueprint('blog', __name__, url_prefix='/blog')
@@ -37,6 +38,7 @@ BLOG_CATEGORIES = (
 BLOG_IMAGE_FOLDER = 'zuhraan/blog'
 POSTS_PER_PAGE = 9
 RELATED_POSTS = 6
+RELATED_PRODUCTS = 4
 CATEGORY_LIMIT = 60
 CONTENT_IMAGE_WIDTH = 1200
 HERO_IMAGE_WIDTH = 1600
@@ -171,6 +173,67 @@ def _related_posts(entry: BlogPost) -> list[BlogPost]:
     return others.order_by(*ordering).limit(RELATED_POSTS).all()
 
 
+def _products_key(post_id: int) -> str:
+    """Setting row holding the products picked for one post."""
+    return f'blog_products_{post_id}'
+
+
+def _chosen_product_ids(post_id: int | None) -> list[int]:
+    if post_id is None:
+        return []
+    row = Setting.query.filter_by(key=_products_key(post_id)).first()
+    return _post_ids(row.value) if row else []
+
+
+def _store_product_ids(post_id: int, ids: list[int]) -> None:
+    """Stage the editor's product picks; the caller commits."""
+    row = Setting.query.filter_by(key=_products_key(post_id)).first()
+    if not ids:
+        if row:
+            db.session.delete(row)
+        return
+    if row is None:
+        row = Setting(key=_products_key(post_id))
+        db.session.add(row)
+    row.value = ','.join(str(product_id) for product_id in ids)
+
+
+def _related_products(entry: BlogPost) -> list[Product]:
+    """The editor's picks, or the products the article talks about."""
+    catalogue = Product.query.options(
+        selectinload(Product.variants), selectinload(Product.category),
+    )
+    chosen = _chosen_product_ids(entry.id)
+    if chosen:
+        found = {item.id: item for item in catalogue.filter(Product.id.in_(chosen)).all()}
+        picked = [found[product_id] for product_id in chosen if product_id in found]
+        if picked:
+            return picked
+
+    heading = f'{entry.title} {entry.category or ""}'.lower()
+    text = f'{heading} {_plain_text(entry.content).lower()}'
+
+    def mentioned(phrase: str, where: str) -> bool:
+        return bool(phrase) and re.search(rf'\b{re.escape(phrase.lower())}\b', where) is not None
+
+    def score(product: Product) -> int:
+        category = product.category.name if product.category else ''
+        return (
+            4 * mentioned(product.name, text)
+            + 2 * mentioned(category, text)
+            + mentioned(category, heading)
+            + (product.tag in {'best_seller', 'featured'})
+        )
+
+    # Only products that can be bought: priced, and not still on the way.
+    available = [
+        product for product in catalogue.order_by(Product.created_at.desc(), Product.id.desc()).all()
+        if product.slug and any(variant.price for variant in product.variants)
+        and not (product.category and 'upcoming' in product.category.name.lower())
+    ]
+    return sorted(available, key=score, reverse=True)[:RELATED_PRODUCTS]
+
+
 def _page_settings() -> dict:
     try:
         return load_blog_settings()
@@ -224,11 +287,19 @@ def post(slug):
         abort(503)
     if entry is None:
         abort(404)
+    try:
+        products = _related_products(entry)
+    except SQLAlchemyError:
+        # The article is still worth showing without its products.
+        db.session.rollback()
+        current_app.logger.exception('Related products could not be loaded.')
+        products = []
     return render_template(
         'main/blog_post.html',
         post=entry,
         content=sanitize_content(entry.content),
         related=related,
+        products=products,
         blog_page=_page_settings(),
     )
 
@@ -291,6 +362,17 @@ def _related_from_form(post_id: int | None) -> str | None:
         db.session.query(BlogPost.id).filter(BlogPost.id.in_(ids)).all()
     }
     return ','.join(str(value) for value in ids if value in found) or None
+
+
+def _products_from_form() -> list[int]:
+    selected = list(dict.fromkeys(request.form.getlist('related_products')))
+    if len(selected) > RELATED_PRODUCTS:
+        raise ValueError(f'Choose at most {RELATED_PRODUCTS} related products.')
+    if not all(value.isdigit() and len(value) <= 9 for value in selected):
+        raise ValueError('Choose related products from the list.')
+    ids = [int(value) for value in selected]
+    found = {row[0] for row in db.session.query(Product.id).filter(Product.id.in_(ids)).all()}
+    return [value for value in ids if value in found]
 
 
 def _apply_form(entry: BlogPost) -> None:
@@ -372,6 +454,7 @@ def _save_post(entry: BlogPost) -> bool:
     uploaded_id = None
     replaced_id = None
     try:
+        product_ids = _products_from_form()
         _apply_form(entry)
         image_file = request.files.get('cover')
         if image_file and image_file.filename:
@@ -382,6 +465,8 @@ def _save_post(entry: BlogPost) -> bool:
             replaced_id = entry.cover_image_pub_id
             entry.cover_image = entry.cover_image_pub_id = None
         db.session.add(entry)
+        db.session.flush()  # A new post needs its id before the picks are stored.
+        _store_product_ids(entry.id, product_ids)
         db.session.commit()
     except (ValueError, RuntimeError) as error:
         db.session.rollback()
@@ -410,6 +495,7 @@ def _render_editor(entry: BlogPost | None):
         form = request.form.to_dict()
         form['content'] = sanitize_content(form.get('content', ''))
         related = request.form.getlist('related')
+        picked_products = request.form.getlist('related_products')
     elif entry is not None:
         form = {
             name: getattr(entry, name) or ''
@@ -417,9 +503,11 @@ def _render_editor(entry: BlogPost | None):
         }
         form['publish_date'] = entry.published_at.date().isoformat() if entry.published_at else ''
         related = [str(post_id) for post_id in _post_ids(entry.related_ids)]
+        picked_products = [str(product_id) for product_id in _chosen_product_ids(entry.id)]
     else:
         form = {'author': 'Zuhraan Team', 'status': 'draft'}
         related = []
+        picked_products = []
     others = BlogPost.query.order_by(BlogPost.created_at.desc(), BlogPost.id.desc())
     if entry is not None:
         others = others.filter(BlogPost.id != entry.id)
@@ -431,6 +519,10 @@ def _render_editor(entry: BlogPost | None):
         other_posts=others.all(),
         selected_related=related,
         related_limit=RELATED_POSTS,
+        all_products=Product.query.options(selectinload(Product.category))
+        .order_by(Product.name, Product.id).all(),
+        selected_products=picked_products,
+        product_limit=RELATED_PRODUCTS,
         max_image_mb=MAX_IMAGE_MB,
     )
 
@@ -583,7 +675,8 @@ def _preview_article(options: dict) -> str:
     sample = BlogPost(**values)
     return render_template(
         'main/blog_post.html', post=sample, content=sanitize_content(sample.content),
-        related=_related_posts(entry) if entry else [], blog_page=options,
+        related=_related_posts(entry) if entry else [],
+        products=_related_products(entry or sample), blog_page=options,
     )
 
 
@@ -617,6 +710,7 @@ def delete(post_id):
     entry = db.get_or_404(BlogPost, post_id)
     public_id = entry.cover_image_pub_id
     try:
+        _store_product_ids(entry.id, [])
         db.session.delete(entry)
         db.session.commit()
     except SQLAlchemyError:

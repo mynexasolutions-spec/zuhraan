@@ -279,7 +279,14 @@
                     </div>
                     <div class="bs-card">
                         <div class="bs-card-head">
-                            <div><h3>More articles</h3><p>The list at the end of an article.</p></div>
+                            <div><h3>Related products</h3><p>Shown below an article. Pick them per post in the editor, or leave it automatic.</p></div>
+                            {{ switch('products_show', 'Show section') }}
+                        </div>
+                        {{ text('products_heading', 'Heading', 80) }}
+                    </div>
+                    <div class="bs-card">
+                        <div class="bs-card-head">
+                            <div><h3>Related articles</h3><p>The list at the end of an article.</p></div>
                             {{ switch('more_show', 'Show section') }}
                         </div>
                         {{ text('more_heading', 'Heading', 80) }}
@@ -384,7 +391,10 @@
     const state = document.getElementById('bsPreviewState');
     const WIDTHS = { desktop: 1280, mobile: 390 };
     const TARGETS = { topics: '.journal-topics', soon: '.journal-soon', article: '.post-share', follow: '.post-follow', bottom: '.blog-cta' };
-    const FIELD_TARGETS = { share_show: '.post-share', takeaway_heading: '.post-takeaway', more_show: '.post-more', more_heading: '.post-more' };
+    const FIELD_TARGETS = {
+        share_show: '.post-share', takeaway_heading: '.post-takeaway', products_show: '.post-products',
+        products_heading: '.post-products', more_show: '.post-more', more_heading: '.post-more',
+    };
     let device = 'desktop';
     let panel = 'banner';
     let focused = '';

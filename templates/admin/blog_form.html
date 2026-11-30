@@ -249,24 +249,47 @@
                 </div>
             </section>
 
-            <section class="bf-card">
-                <h2 class="bf-card-title"><i class="fa-solid fa-link"></i> Related articles <small>Up to {{ related_limit }}</small></h2>
-                {% if other_posts %}
+            <section class="bf-card bf-picker" data-limit="{{ product_limit }}">
+                <h2 class="bf-card-title"><i class="fa-solid fa-box-open"></i> Related products <small>Up to {{ product_limit }}</small></h2>
+                {% if all_products %}
                 {# No name attribute: the search text is never submitted. #}
                 <div class="bf-search">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" id="relatedSearch" autocomplete="off" placeholder="Search articles" aria-label="Search related articles">
+                    <input type="search" autocomplete="off" placeholder="Search products" aria-label="Search related products">
                 </div>
-                <div class="bf-related" id="relatedList">
+                <div class="bf-related">
+                    {% for item in all_products %}
+                    <label data-search="{{ (item.name ~ ' ' ~ (item.category.name if item.category else ''))|lower }}">
+                        <input type="checkbox" name="related_products" value="{{ item.id }}" {% if item.id|string in selected_products %}checked{% endif %}>
+                        <span>{{ item.name }}{% if item.category %} <em>({{ item.category.name }})</em>{% endif %}</span>
+                    </label>
+                    {% endfor %}
+                    <p class="bf-related-empty" hidden>No products match your search.</p>
+                </div>
+                <p class="bf-selected" role="status"></p>
+                <p class="bf-hint">Shown below the article. Tick none to choose automatically from what the article talks about.</p>
+                {% else %}
+                <p class="bf-hint">Add products to the store to choose them here.</p>
+                {% endif %}
+            </section>
+
+            <section class="bf-card bf-picker" data-limit="{{ related_limit }}">
+                <h2 class="bf-card-title"><i class="fa-solid fa-link"></i> Related articles <small>Up to {{ related_limit }}</small></h2>
+                {% if other_posts %}
+                <div class="bf-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" autocomplete="off" placeholder="Search articles" aria-label="Search related articles">
+                </div>
+                <div class="bf-related">
                     {% for item in other_posts %}
                     <label data-search="{{ (item.title ~ ' ' ~ (item.category or ''))|lower }}">
                         <input type="checkbox" name="related" value="{{ item.id }}" {% if item.id|string in selected_related %}checked{% endif %}>
                         <span>{{ item.title }}{% if item.status != 'published' %} <em>(draft)</em>{% endif %}</span>
                     </label>
                     {% endfor %}
-                    <p class="bf-related-empty" id="relatedEmpty" hidden>No articles match your search.</p>
+                    <p class="bf-related-empty" hidden>No articles match your search.</p>
                 </div>
-                <p class="bf-selected" id="relatedCount" role="status"></p>
+                <p class="bf-selected" role="status"></p>
                 <p class="bf-hint">Tick none to choose automatically. Drafts appear only after they are published.</p>
                 {% else %}
                 <p class="bf-hint">Write another post to choose related articles.</p>
@@ -311,39 +334,39 @@
     form.addEventListener('change', () => { dirty = true; });
     refresh();
 
-    // Related articles: stop ticking once the limit is reached.
-    const relatedBoxes = [...form.querySelectorAll('input[name="related"]')];
-    const limitRelated = () => {
-        const selected = relatedBoxes.filter((box) => box.checked).length;
-        const full = selected >= {{ related_limit }};
-        relatedBoxes.forEach((box) => { box.disabled = full && !box.checked; });
-        const counter = field('relatedCount');
-        if (counter) counter.textContent = `${selected} of {{ related_limit }} selected`;
-    };
-    relatedBoxes.forEach((box) => box.addEventListener('change', limitRelated));
-    limitRelated();
+    // Related products and articles: a searchable list with a selection limit.
+    form.querySelectorAll('.bf-picker').forEach((picker) => {
+        const search = picker.querySelector('input[type="search"]');
+        if (!search) return;
+        const boxes = [...picker.querySelectorAll('input[type="checkbox"]')];
+        const limit = Number(picker.dataset.limit);
+        const update = () => {
+            const selected = boxes.filter((box) => box.checked).length;
+            boxes.forEach((box) => { box.disabled = selected >= limit && !box.checked; });
+            picker.querySelector('.bf-selected').textContent = `${selected} of ${limit} selected`;
+        };
+        boxes.forEach((box) => box.addEventListener('change', update));
+        update();
 
-    // Searching only hides rows, so ticked articles stay selected.
-    const relatedSearch = field('relatedSearch');
-    if (relatedSearch) {
-        relatedSearch.addEventListener('input', (event) => {
+        // Searching only hides rows, so ticked items stay selected.
+        search.addEventListener('input', (event) => {
             event.stopPropagation(); // Searching is not an unsaved change.
-            const query = relatedSearch.value.trim().toLowerCase();
+            const query = search.value.trim().toLowerCase();
             let visible = 0;
-            relatedBoxes.forEach((box) => {
+            boxes.forEach((box) => {
                 const row = box.closest('label');
                 row.hidden = !row.dataset.search.includes(query);
                 if (!row.hidden) visible += 1;
             });
-            field('relatedEmpty').hidden = visible > 0;
-            field('relatedList').scrollTop = 0;
+            picker.querySelector('.bf-related-empty').hidden = visible > 0;
+            picker.querySelector('.bf-related').scrollTop = 0;
         });
-        relatedSearch.addEventListener('change', (event) => event.stopPropagation());
+        search.addEventListener('change', (event) => event.stopPropagation());
         // Enter would otherwise save the post.
-        relatedSearch.addEventListener('keydown', (event) => {
+        search.addEventListener('keydown', (event) => {
             if (event.key === 'Enter') event.preventDefault();
         });
-    }
+    });
 
     // Cover image
     const drop = field('coverDrop');

@@ -8,7 +8,7 @@ from models import Setting, db
 
 SETTINGS_KEY = 'blog_page_settings'
 
-SWITCHES = ('topics_show', 'share_show', 'more_show', 'follow_show', 'cta_show')
+SWITCHES = ('topics_show', 'share_show', 'products_show', 'more_show', 'follow_show', 'cta_show')
 TOPIC_NUMBERS = ('1', '2', '3')
 # Text fields and their maximum length.
 TEXT_FIELDS = {
@@ -29,6 +29,7 @@ TEXT_FIELDS = {
     'soon_text': 200,
     'soon_label': 40,
     'takeaway_heading': 60,
+    'products_heading': 80,
     'more_heading': 80,
     'follow_heading': 120,
     'follow_text': 300,
@@ -84,7 +85,9 @@ DEFAULTS: dict[str, bool | str] = {
     'share_show': True,
     'takeaway_heading': 'Key Takeaway',
     'more_show': True,
-    'more_heading': 'Explore More Articles',
+    'products_show': True,
+    'products_heading': 'Related Products',
+    'more_heading': 'Related Articles',
     'follow_show': True,
     'follow_heading': 'Follow the Zuhraan Fragrance Journal',
     'follow_text': 'Get fragrance tips, new launches and updates from us.',

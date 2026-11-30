@@ -10,7 +10,7 @@ os.environ['ITHINK_ENABLED'] = '0'
 import pytest
 
 from app import app
-from models import BlogPost, Setting, User, db
+from models import BlogPost, Category, Product, ProductVariant, Setting, User, db
 import routes.blog as blog_routes
 
 
@@ -148,6 +148,63 @@ def test_list_page_banner_text_and_image_are_editable(admin_client, monkeypatch)
     assert 'c_limit,w_1600' in page and 'hero_bottle.webp' not in page
     assert 'Gift Ideas' in page and 'category=Gifting' in page and 'Perfume Care' not in page
     assert 'Stories on the way' in page and 'Explore Articles' not in page
+
+
+def add_product(name, category, price=999, **values):
+    product = Product(name=name, slug=name.lower().replace(' ', '-'), category=category, **values)
+    if price:
+        product.variants.append(ProductVariant(size='50ml', price=price, stock_quantity=5))
+    db.session.add(product)
+    db.session.commit()
+    return product
+
+
+def test_related_products_follow_the_article_then_come_before_related_articles(client):
+    extrait = Category(name='Extrait De Parfum')
+    other = Category(name='Gift Sets')
+    upcoming = Category(name='Upcoming Collection')
+    add_product('Plain One', other)
+    add_product('Deep Night', extrait)
+    add_product('Future Scent', upcoming)
+    add_product('No Price', extrait, price=None)
+    saved_post('second')
+    saved_post('first', category='Fragrance Guide', excerpt='x')
+    BlogPost.query.filter_by(slug='first').one().content = '<p>All about Extrait de Parfum.</p>'
+    db.session.commit()
+
+    page = client.get('/blog/first').get_data(as_text=True)
+    assert page.index('post-content') < page.index('class="post-products"') < page.index('class="post-more"')
+    assert 'Related Products' in page and 'Related Articles' in page
+    # The product matching the article comes first; unavailable ones are left out.
+    assert page.index('/product/deep-night') < page.index('/product/plain-one')
+    assert '/product/future-scent' not in page and '/product/no-price' not in page
+
+
+def test_editor_can_pick_related_products(admin_client):
+    chosen = add_product('Chosen One', None)
+    add_product('Skipped One', None)
+    response = admin_client.post('/admin/blogs/new', data=post_form(related_products=[str(chosen.id), '9999']))
+    assert response.status_code == 302
+    saved = BlogPost.query.one()
+
+    page = admin_client.get(f'/blog/{saved.slug}').get_data(as_text=True)
+    assert '/product/chosen-one' in page and '/product/skipped-one' not in page
+    editor = admin_client.get(f'/admin/blogs/{saved.id}/edit').get_data(as_text=True)
+    assert f'name="related_products" value="{chosen.id}" checked' in editor
+
+    admin_client.post('/admin/blogs/page-settings', data={'products_heading': 'Shop'})
+    hidden = admin_client.get(f'/blog/{saved.slug}').get_data(as_text=True)
+    assert 'post-products' not in hidden
+
+    admin_client.post(f'/admin/blogs/{saved.id}/delete')
+    assert Setting.query.filter(Setting.key.like('blog_products_%')).count() == 0
+
+
+def test_too_many_related_products_are_rejected(admin_client):
+    ids = [str(add_product(f'Item {number}', None).id) for number in range(5)]
+    response = admin_client.post('/admin/blogs/new', data=post_form(related_products=ids))
+    assert response.status_code == 200
+    assert BlogPost.query.count() == 0
 
 
 def test_every_banner_topic_box_has_an_icon(client):

@@ -14,7 +14,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css', v='3') }}">
 {% endblock %}
 
 {% block body_class %}blog-detail{% endblock %}
@@ -26,8 +26,8 @@
     {# Not a <nav>: base.css styles every nav as the fixed site header. #}
     <div class="post-breadcrumb">
         <a href="{{ url_for('main.index') }}">Home</a> <span aria-hidden="true">/</span>
-        <a href="{{ url_for('blog.index') }}">Blog</a> <span aria-hidden="true">/</span>
-        <span>{{ post.title }}</span>
+        <a href="{{ url_for('blog.index') }}">Blog</a> <span class="post-crumb-current" aria-hidden="true">/</span>
+        <span class="post-crumb-current">{{ post.title }}</span>
     </div>
 
     {% set before, marked, after = blog_title_parts(post.title, post.highlight_word) %}
@@ -102,6 +102,29 @@
         </aside>
         {% endif %}
     </div>
+
+    {% if blog_page.products_show and products %}
+    <section class="post-products">
+        {% if blog_page.products_heading %}<h2>{{ blog_page.products_heading }}</h2>{% endif %}
+        <div class="post-product-grid">
+            {% for product in products %}
+            {% set variant = product.variants[0] if product.variants else none %}
+            <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="post-product-card">
+                <img src="{{ get_image_url(product.images.split(',')[0] if product.images else '') }}" alt="{{ product.name }}"
+                    width="600" height="600" loading="lazy">
+                <h3>{{ product.name }}</h3>
+                {% if variant and variant.price %}
+                <p>
+                    {% if variant.original_price and variant.original_price > variant.price %}<s>&#8377;{{ "{:,.0f}".format(variant.original_price) }}</s>{% endif %}
+                    <strong>&#8377;{{ "{:,.0f}".format(variant.price) }}</strong>
+                </p>
+                {% endif %}
+                <span class="post-product-btn">View Product</span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     {% if blog_page.more_show and related %}
     <section class="post-more">
