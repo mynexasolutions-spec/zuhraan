@@ -1,15 +1,21 @@
 {% extends 'admin/base.html' %}
 
 {% block content %}
-<div class="header">
-    <h1>General Settings</h1>
-    <p style="color: var(--text-muted);">Manage your shipping, payments, and store configurations.</p>
+<div class="header settings-header">
+    <div>
+        <h1>General Settings</h1>
+        <p style="color: var(--text-muted);">Manage your shipping, payments, and store configurations.</p>
+    </div>
+    <a href="#social-links" class="jump-link"><i class="fa-solid fa-share-nodes"></i> Social Links</a>
 </div>
 
 <style>
+    .settings-header { max-width: 800px; gap: 20px; }
+    .jump-link { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--white); color: var(--primary); font-weight: 600; text-decoration: none; }
     .card { background: var(--white); padding: 32px; border-radius: 12px; box-shadow: var(--card-shadow); margin-bottom: 28px; max-width: 800px; }
     .card h3 { font-size: 1.2rem; font-weight: 600; color: #1e293b; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; display: flex; align-items: center; gap: 10px; }
     .card h3 i { color: var(--primary); }
+    .card > p { font-size: 0.98rem; }
     .group { margin-bottom: 20px; }
     .group label { display: block; font-size: 1.02rem; font-weight: 600; color: #475569; margin-bottom: 8px; }
     .group input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 1.1rem; color: #1e293b; }
@@ -132,6 +138,33 @@
 
     <div style="max-width: 800px;">
         <button type="submit" class="btn-save"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+    </div>
+</form>
+
+<!-- SOCIAL LINKS: saved separately from the settings above -->
+<form id="social-links" action="{{ url_for('admin.update_social_links') }}" method="POST" style="margin-top: 40px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card">
+        <h3><i class="fa-solid fa-share-nodes"></i> Social Links &amp; WhatsApp</h3>
+        <p style="color: var(--text-muted); margin: -8px 0 20px;">Used in the website's menu, footer, Contact page and floating WhatsApp button. Leave a box empty to hide it. Blog follow buttons are set in the blog page settings.</p>
+        <div class="group">
+            <label for="social-instagram">Instagram link</label>
+            <input id="social-instagram" type="url" name="instagram" maxlength="300" value="{{ social.instagram }}" placeholder="https://www.instagram.com/yourpage">
+        </div>
+        <div class="group">
+            <label for="social-facebook">Facebook link</label>
+            <input id="social-facebook" type="url" name="facebook" maxlength="300" value="{{ social.facebook }}" placeholder="https://www.facebook.com/yourpage">
+        </div>
+        <div class="group">
+            <label for="social-youtube">YouTube link</label>
+            <input id="social-youtube" type="url" name="youtube" maxlength="300" value="{{ social.youtube }}" placeholder="https://youtube.com/@yourchannel">
+        </div>
+        <div class="group">
+            <label for="social-whatsapp">WhatsApp number</label>
+            <input id="social-whatsapp" type="tel" name="whatsapp" maxlength="25" value="{{ social.whatsapp_display if social.whatsapp else '' }}" placeholder="+91 9876543210">
+            <p>Include the country code. A 10 digit number is treated as Indian (+91).</p>
+        </div>
+        <button type="submit" class="btn-save"><i class="fa-solid fa-floppy-disk"></i> Save Social Links</button>
     </div>
 </form>
 {% endblock %}

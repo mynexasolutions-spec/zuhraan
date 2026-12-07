@@ -7,6 +7,8 @@ from werkzeug.utils import secure_filename
 from functools import wraps
 from models import db, Product, Category, ProductVariant, Order, User, Setting, Review, Coupon, OfferBanner, OrderItem, AboutPage, ContactMessage, utcnow_naive
 import cloudinary.uploader
+import razorpay
+import requests
 from cloudinary.exceptions import Error as CloudinaryError
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -16,7 +18,13 @@ from sqlalchemy.orm import selectinload
 from about_cms import ASSET_SPECS, MAX_IMAGE_MB, delete_asset_from_cloudinary, get_assets, get_content, save_assets, save_content, upload_asset
 from gokwik_client import GoKwikRequestError, is_gokwik_payment_method, sync_gokwik_order
 from homepage_reels import REEL_TITLES, get_homepage_reels, save_homepage_reels, set_max_reels, _get_max_reels
-from routes.main import reconcile_razorpay_order, release_order_inventory
+from social_links import load_social_links, save_social_links, social_links_from_form
+from routes.main import (
+    reconcile_razorpay_order,
+    refund_razorpay_order,
+    release_order_inventory,
+    sync_razorpay_refund,
+)
 from routes.ithink import (
     apply_ithink_shipment,
     apply_ithink_tracking,
@@ -851,6 +859,76 @@ def reconcile_order_payment(order_id):
     return redirect(url_for('admin.view_order', order_id=order_id))
 
 
+@admin_bp.post('/orders/<int:order_id>/payment/refund')
+@admin_required
+def refund_order_payment(order_id):
+    """Send the customer's money back through Razorpay."""
+    order = Order.query.get_or_404(order_id)
+    back = redirect(url_for('admin.view_order', order_id=order_id))
+    admin_id = current_user.id
+    try:
+        refund_id = refund_razorpay_order(order)
+    except razorpay.errors.BadRequestError as error:
+        # For example, not enough balance in the Razorpay account.
+        db.session.rollback()
+        current_app.logger.warning('Razorpay refused a refund for order %s: %s', order_id, error)
+        flash(f'Razorpay refused the refund: {str(error)[:200]}', 'error')
+        return back
+    except (razorpay.errors.GatewayError, razorpay.errors.ServerError, requests.RequestException):
+        db.session.rollback()
+        current_app.logger.exception('Razorpay did not confirm a refund for order %s.', order_id)
+        flash(
+            'Razorpay did not confirm the refund. Check the payment in the Razorpay dashboard, '
+            'then try again. It will not be refunded twice.', 'error',
+        )
+        return back
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Order %s could not be saved after a refund.', order_id)
+        flash(
+            'The refund may have been made but the order was not updated. Press Refund again to '
+            'update it. It will not be refunded twice.', 'error',
+        )
+        return back
+    except (RuntimeError, ValueError) as error:
+        db.session.rollback()
+        current_app.logger.warning('Refund not made for order %s: %s', order_id, error)
+        flash(f'Refund not made: {str(error)[:200]}', 'error')
+        return back
+
+    current_app.logger.warning(
+        'Admin %s refunded order %s (refund %s).', admin_id, order_id, refund_id or 'made earlier',
+    )
+    if refund_id is None:
+        flash('This payment was already refunded in Razorpay. The order is now updated.', 'success')
+    else:
+        flash(
+            f'Refund sent through Razorpay ({refund_id}). It usually reaches the customer in '
+            '5-7 working days.', 'success',
+        )
+    return back
+
+
+@admin_bp.post('/orders/<int:order_id>/payment/refund/sync')
+@admin_required
+def sync_order_refund(order_id):
+    """Read the refund status from Razorpay, for refunds made or changed there."""
+    order = Order.query.get_or_404(order_id)
+    try:
+        flash(sync_razorpay_refund(order), 'success')
+    except (
+        razorpay.errors.BadRequestError, razorpay.errors.GatewayError,
+        razorpay.errors.ServerError, requests.RequestException, SQLAlchemyError,
+    ):
+        db.session.rollback()
+        current_app.logger.exception('Refund status could not be synced for order %s.', order_id)
+        flash('The refund status could not be synced. Please try again.', 'error')
+    except (RuntimeError, ValueError) as error:
+        db.session.rollback()
+        flash(f'Refund status not synced: {str(error)[:200]}', 'error')
+    return redirect(url_for('admin.view_order', order_id=order_id))
+
+
 @admin_bp.route('/orders/<int:order_id>/status', methods=['POST'])
 @admin_required
 def update_order_status(order_id):
@@ -1238,6 +1316,20 @@ def manage_settings():
     all_settings.setdefault('ithink_default_width_cm', ithink_defaults['width'])
     all_settings.setdefault('ithink_default_height_cm', ithink_defaults['height'])
     return render_template('admin/settings.html', settings=all_settings)
+
+
+@admin_bp.route('/settings/social-links', methods=['POST'])
+@admin_required
+def update_social_links():
+    try:
+        values = social_links_from_form(request.form, load_social_links())
+    except ValueError as error:
+        flash(str(error), 'error')
+    else:
+        save_social_links(values)
+        db.session.commit()
+        flash('Social links updated', 'success')
+    return redirect(url_for('admin.manage_settings', _anchor='social-links'))
 
 @admin_bp.route('/reviews')
 @admin_required

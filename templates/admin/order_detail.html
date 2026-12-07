@@ -137,11 +137,25 @@
             {% if view.is_cod and not paid and order.status not in ['cancelled', 'delivered'] %}<p>Collect {{ money(order.total_amount) }} on delivery.</p>{% endif %}
             {% if order.razorpay_payment_id %}<p class="od-muted">Razorpay payment: {{ order.razorpay_payment_id }}</p>{% endif %}
             {% if order.gokwik_transaction_id %}<p class="od-muted">GoKwik transaction: {{ order.gokwik_transaction_id }}</p>{% endif %}
-            {% if order.payment_method == 'razorpay' and not paid %}
+            {% if order.payment_method == 'razorpay' and not paid and order.payment_status != 'refunded' %}
             <form style="margin-top: 12px;" action="{{ url_for('admin.reconcile_order_payment', order_id=order.id) }}" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="od-btn" type="submit"><i class="fa-solid fa-rotate"></i> Reconcile Razorpay payment</button>
             </form>
+            {% endif %}
+            {% if order.payment_status == 'refunded' %}
+            <p style="margin-top: 12px;"><i class="fa-solid fa-circle-check"></i> Money refunded to the customer.</p>
+            {% endif %}
+            {% if order.razorpay_payment_id and order.payment_status in ['paid', 'refunded'] %}
+            <div class="od-row" style="margin: 12px 0 0;">
+                {% if paid %}
+                <button type="button" class="od-btn od-btn--danger" id="odRefundOpen"><i class="fa-solid fa-rotate-left"></i> Refund {{ money(order.total_amount) }}</button>
+                {% endif %}
+                <form action="{{ url_for('admin.sync_order_refund', order_id=order.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="od-btn" type="submit"><i class="fa-solid fa-rotate"></i> Sync refund status</button>
+                </form>
+            </div>
             {% endif %}
         </section>
 
@@ -268,6 +282,20 @@
         </div>
     </dialog>
 
+    {% if order.razorpay_payment_id and paid %}
+    <dialog class="od-dialog" id="odRefundDialog">
+        <h3>Refund {{ money(order.total_amount) }}?</h3>
+        <p>The full amount of order #{{ order.id }} goes back to the customer's original payment method through Razorpay. This cannot be undone.{% if order.status != 'cancelled' %} It does not cancel the order or restore stock.{% endif %}</p>
+        <form id="odRefundForm" action="{{ url_for('admin.refund_order_payment', order_id=order.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+                <button type="button" class="od-btn" id="odRefundClose">Do not refund</button>
+                <button type="submit" class="od-btn od-btn--danger">Yes, refund money</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
+
     <template id="odSlip">
         <div class="slip">
             <div class="slip-head">
@@ -338,5 +366,17 @@
         dialog.close();
         if (choice === 'cancel') form.submit();
     });
+
+    // Money leaves the account, so confirm first and allow only one click.
+    const refundDialog = document.getElementById('odRefundDialog');
+    if (refundDialog) {
+        document.getElementById('odRefundOpen').addEventListener('click', () => refundDialog.showModal());
+        document.getElementById('odRefundClose').addEventListener('click', () => refundDialog.close());
+        document.getElementById('odRefundForm').addEventListener('submit', (event) => {
+            const button = event.target.querySelector('[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Refunding...';
+        });
+    }
 })();
 {% endblock %}

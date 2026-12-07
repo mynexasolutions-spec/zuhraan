@@ -1293,6 +1293,85 @@ def mark_order_as_refunded(razorpay_payment_id):
     return order
 
 
+def _fetch_payment_for_refund(client, order: Order) -> tuple[dict, int, int]:
+    """Return the order's Razorpay payment, its amount and the amount refunded (paise)."""
+    payment = client.payment.fetch(order.razorpay_payment_id, timeout=20)
+    expected_amount = _razorpay_amount_in_paise(order.total_amount)
+    if (
+        payment.get('id') != order.razorpay_payment_id
+        or (order.razorpay_order_id and payment.get('order_id') != order.razorpay_order_id)
+        or payment.get('currency') not in (None, 'INR')
+        or _razorpay_provider_amount(payment.get('amount'), 'payment amount') != expected_amount
+    ):
+        raise ValueError('The Razorpay payment does not match this order.')
+    refunded = _razorpay_provider_amount(payment.get('amount_refunded'), 'refunded amount') or 0
+    return payment, expected_amount, refunded
+
+
+def sync_razorpay_refund(order: Order) -> str:
+    """Make the order match Razorpay's refund record. Moves no money.
+
+    Returns a sentence telling the admin what Razorpay shows.
+    """
+    if order.payment_status not in ('paid', 'refunded') or not order.razorpay_payment_id:
+        raise ValueError('Only a paid or refunded Razorpay order can be synced.')
+
+    client = get_razorpay_client()
+    _, expected_amount, refunded = _fetch_payment_for_refund(client, order)
+    response = client.payment.fetch_multiple_refund(order.razorpay_payment_id, timeout=20)
+    refunds = response.get('items') or []
+    details = ', '.join(f"{item.get('id')}: {item.get('status')}" for item in refunds)
+    details = f' ({details})' if details else ''
+
+    if refunded >= expected_amount:
+        order.payment_status = 'refunded'
+        message = f'Razorpay shows a full refund{details}. The order is marked Refunded.'
+    elif refunded:
+        message = (
+            f'Razorpay shows \u20b9{refunded / 100:,.2f} of \u20b9{expected_amount / 100:,.2f} '
+            f'refunded{details}. The order status was not changed.'
+        )
+    elif any(item.get('status') != 'failed' for item in refunds):
+        message = f'Razorpay is still processing the refund{details}. Sync again later.'
+    else:
+        order.payment_status = 'paid'
+        message = f'Razorpay shows no refund for this payment{details}. The order is marked Paid.'
+    db.session.commit()
+    return message
+
+
+def refund_razorpay_order(order: Order) -> str | None:
+    """Refund a paid order in full to the customer's original payment method.
+
+    Razorpay is asked first what has already been refunded, so repeating the action
+    after a lost response never pays twice. Returns the new refund's ID, or None
+    when the payment had already been refunded and only the order needed updating.
+    """
+    if order.payment_status != 'paid' or not order.razorpay_payment_id:
+        raise ValueError('Only a paid Razorpay order can be refunded.')
+
+    client = get_razorpay_client()
+    payment, expected_amount, refunded = _fetch_payment_for_refund(client, order)
+    refund_id = None
+    if refunded < expected_amount:
+        if refunded:
+            raise ValueError(
+                'Part of this payment is already refunded. Finish it in the Razorpay dashboard.'
+            )
+        if payment.get('status') != 'captured':
+            raise ValueError('Razorpay has not captured this payment, so it cannot be refunded.')
+        refund = client.payment.refund(
+            order.razorpay_payment_id,
+            {'amount': expected_amount, 'notes': {'zuhraan_order_id': str(order.id)}},
+            timeout=20,
+        )
+        refund_id = str(refund.get('id') or '')
+
+    order.payment_status = 'refunded'
+    db.session.commit()
+    return refund_id
+
+
 def reconcile_razorpay_order(order: Order):
     """Reconcile a locally unpaid order against Razorpay's captured payment record."""
     if order.payment_status == 'paid':

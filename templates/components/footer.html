@@ -23,7 +23,7 @@
                 <li><a href="{{ url_for('main.privacy') }}">Privacy Policy</a></li>
                 <li><a href="{{ url_for('main.terms') }}">Terms & Conditions</a></li>
                 <li><a href="{{ url_for('main.shipping') }}">Shipping & Delivery Policy</a></li>
-                <li><a href="{{ url_for('main.cancellation') }}">Cancellation & Refunds</a></li>
+                <li><a href="{{ url_for('main.cancellation') }}">Returns, Cancellation & Refunds</a></li>
             </ul>
         </div>
         
@@ -35,22 +35,26 @@
                     <span>info@zuhraanofficial.com</span>
                 </a>
             </p>
+            {% if social.instagram %}
             <p>
-                <a href="https://www.instagram.com/zuhraanofficial?stkn=emVhN3gzanZkZ2pi&utm_source=qr"
+                <a href="{{ social.instagram }}"
                     target="_blank" rel="noopener noreferrer" class="footer-contact-link">
                     <img src="{{ url_for('static', filename='images/logo/instagram.png') }}" alt="Instagram"
                         class="footer-contact-icon" width="24" height="24" loading="lazy">
-                    <span>@zuhraanofficial</span>
+                    <span>{{ social.instagram_handle }}</span>
                 </a>
             </p>
+            {% endif %}
+            {% if social.whatsapp %}
             <p>
-                <a href="https://wa.me/917303598326" target="_blank" rel="noopener noreferrer"
+                <a href="{{ social.whatsapp_link }}" target="_blank" rel="noopener noreferrer"
                     class="footer-contact-link">
                     <img src="{{ url_for('static', filename='images/logo/whatsapp.png') }}" alt="WhatsApp"
                         class="footer-contact-icon" width="24" height="24" loading="lazy">
-                    <span>7303598326</span>
+                    <span>{{ social.whatsapp_local }}</span>
                 </a>
             </p>
+            {% endif %}
         </div>
     </div>
     

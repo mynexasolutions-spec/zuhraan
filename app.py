@@ -22,6 +22,7 @@ from routes.blog import blog_bp, blog_admin_bp
 from routes.gokwik import gokwik_api_bp, gokwik_storefront_bp
 from routes.ithink import apply_ithink_tracking
 from seo import init_seo, optimise_image
+from social_links import DEFAULTS as SOCIAL_DEFAULTS, load_social_links, template_values
 from gokwik_client import (
     GoKwikRequestError,
     is_gokwik_payment_method,
@@ -509,6 +510,19 @@ def inject_cart_count():
 def inject_meta_pixel_purchase():
     """Expose and consume the one-time browser purchase event payload."""
     return dict(meta_pixel_purchase=session.pop('meta_pixel_purchase', None))
+
+@app.context_processor
+def inject_social_links():
+    """Social links and WhatsApp number, editable in admin Settings."""
+    try:
+        links = load_social_links()
+    except SQLAlchemyError:
+        # The page is still worth showing with the built-in links.
+        db.session.rollback()
+        app.logger.exception('Social links could not be read.')
+        links = SOCIAL_DEFAULTS
+    return dict(social=template_values(links))
+
 
 @app.template_filter('clean_html')
 def clean_html(text):

@@ -15,7 +15,6 @@ seo_bp = Blueprint('seo', __name__)
 
 BRAND = 'Zuhraan'
 CONTACT_EMAIL = 'info@zuhraanofficial.com'
-INSTAGRAM_URL = 'https://www.instagram.com/zuhraanofficial'
 LOGO_PATH = 'images/logo/final_logo.png'
 DESCRIPTION_LIMIT = 155
 DESCRIPTION_TARGET = 120
@@ -127,12 +126,16 @@ def optimise_image(url: str, width: int = 1600) -> str:
     return f'{plain.group(1)}c_limit,w_{int(width)},f_auto,q_auto/{plain.group(2)}'
 
 
-def _organisation() -> dict:
-    return {
+def _organisation(instagram: str) -> dict:
+    data = {
         '@context': 'https://schema.org', '@type': 'Organization', 'name': BRAND,
         'url': site_url('/'), 'logo': site_url(url_for('static', filename=LOGO_PATH)),
-        'email': CONTACT_EMAIL, 'sameAs': [INSTAGRAM_URL],
+        'email': CONTACT_EMAIL,
     }
+    if instagram:
+        # Without the sharing parameters, which are not part of the profile address.
+        data['sameAs'] = [instagram.split('?')[0]]
+    return data
 
 
 def _breadcrumbs(*items: tuple[str, str]) -> dict:
@@ -299,7 +302,7 @@ def build_page_metadata(context: dict) -> dict:
     }
     if not indexable:
         return page
-    page['schema'].append(_organisation())
+    page['schema'].append(_organisation(context.get('social', {}).get('instagram', '')))
     if endpoint == 'main.index':
         page['schema'].append({
             '@context': 'https://schema.org', '@type': 'WebSite', 'name': BRAND, 'url': site_url('/'),
