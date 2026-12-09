@@ -110,6 +110,14 @@ app.config['SESSION_COOKIE_SECURE'] = environment_flag(
 )
 # The one public address of the store, used for canonical links and the sitemap.
 app.config['SITE_URL'] = os.environ.get('SITE_URL', 'https://zuhraanofficial.com').strip().rstrip('/')
+app.config['GA4_MEASUREMENT_ID'] = os.environ.get('GA4_MEASUREMENT_ID', '').strip()
+app.config['GOOGLE_SITE_VERIFICATION'] = os.environ.get('GOOGLE_SITE_VERIFICATION', '').strip()
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 60 * 60 * 24 * 30  # 30 days for static assets
+try:
+    from flask_compress import Compress
+    Compress(app)
+except ImportError:
+    pass
 app.config['META_PIXEL_ID'] = os.environ.get(
     'META_PIXEL_ID',
     '2200260290560993',

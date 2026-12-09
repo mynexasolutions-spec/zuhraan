@@ -6,7 +6,7 @@
 <section class="shop-banner">
     <div class="shop-banner-content">
         <p class="shop-banner-eyebrow">Explore The Full Collection</p>
-        <h1 class="shop-banner-title">{% if search_query %}Results for "{{ search_query }}"{% else %}Our Fragrances{% endif %}</h1>
+        <h1 class="shop-banner-title">{% if search_query %}Results for "{{ search_query }}"{% else %}{{ seo.h1 or 'Our Fragrances' }}{% endif %}</h1>
         <p class="shop-banner-sub">
             {% if search_query %}
                 Found {{ pagination.total }} fragrance{{ 's' if pagination.total != 1 else '' }} matching your search.
@@ -20,7 +20,7 @@
             <a href="{{ url_for('main.shop', sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
                class="cat-pill {% if not active_cat and not active_sale %}cat-pill--active{% endif %}">All</a>
             {% for cat in categories %}
-            <a href="{{ url_for('main.shop', cat=cat.id, sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
+            <a href="{{ url_for('main.category_page', slug=cat.slug, sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) if cat.slug else url_for('main.shop', cat=cat.id, sort=link_sort, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
                class="cat-pill {% if active_cat == cat.id %}cat-pill--active{% endif %}">{{ cat.name }}</a>
             {% endfor %}
             <a href="{{ url_for('main.shop', sort=link_sort, on_sale=1, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}"
@@ -81,7 +81,7 @@
                 <ul class="side-filter-list">
                     <li><a href="{{ url_for('main.shop', sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if not active_cat %}active{% endif %}">Show All</a></li>
                     {% for cat in categories %}
-                    <li><a href="{{ url_for('main.shop', cat=cat.id, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if active_cat == cat.id %}active{% endif %}">{{ cat.name }}</a></li>
+                    <li><a href="{{ url_for('main.category_page', slug=cat.slug, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) if cat.slug else url_for('main.shop', cat=cat.id, sort=link_sort, on_sale=active_sale, min_price=active_min_price, max_price=active_max_price, search=search_query or none) }}" class="{% if active_cat == cat.id %}active{% endif %}">{{ cat.name }}</a></li>
                     {% endfor %}
                 </ul>
             </div>

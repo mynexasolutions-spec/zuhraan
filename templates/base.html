@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if config.GOOGLE_SITE_VERIFICATION %}
+    <meta name="google-site-verification" content="{{ config.GOOGLE_SITE_VERIFICATION }}">
+    {% endif %}
     {# Titles, descriptions and structured data come from seo.py. #}
     <title>{% block title %}{{ seo.title }}{% endblock %}</title>
     <meta name="description" content="{% block description %}{{ seo.description }}{% endblock %}">
@@ -42,7 +45,19 @@
         href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Jost:wght@300;400;500;600&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    {% block head_preload %}{% endblock %}
     {% block extra_css %}{% endblock %}
+
+    {% if config.GA4_MEASUREMENT_ID %}
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ config.GA4_MEASUREMENT_ID }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', {{ config.GA4_MEASUREMENT_ID|tojson }});
+    </script>
+    {% endif %}
 
     <!-- Meta Pixel: initialized once for the whole storefront. -->
     <script>
@@ -153,6 +168,13 @@
             const eventId = purchase.event_id;
             delete purchase.event_id;
             window.ZuhraanPixel?.track('Purchase', purchase, eventId);
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'purchase', {
+                    transaction_id: eventId,
+                    value: purchase.value,
+                    currency: purchase.currency || 'INR',
+                });
+            }
         })();
     </script>
     {% endif %}

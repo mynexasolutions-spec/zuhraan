@@ -202,6 +202,8 @@ class BlogPost(db.Model):
     cover_image_alt = db.Column(db.String(200))
     seo_title = db.Column(db.String(200))
     seo_description = db.Column(db.String(300))
+    focus_keyword = db.Column(db.String(150))
+    tags = db.Column(db.String(255))
     status = db.Column(db.String(20), nullable=False, default='draft') # 'draft' or 'published'
     published_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow_naive)

@@ -537,6 +537,28 @@ def submit_review(slug):
 @main_bp.route('/shop')
 def shop():
     category_value = request.args.get('cat', '').strip()
+    if (
+        category_value
+        and not request.args.get('search', '').strip()
+        and request.args.get('on_sale') != '1'
+        and request.args.get('min_price') is None
+        and request.args.get('max_price') is None
+        and request.args.get('sort', 'newest') == 'newest'
+    ):
+        cat = db.session.get(Category, int(category_value)) if category_value.isdecimal() else Category.query.filter_by(slug=category_value).first()
+        if cat and cat.slug:
+            page = request.args.get('page', 1, type=int)
+            return redirect(url_for('main.category_page', slug=cat.slug, page=page if page > 1 else None), code=301)
+    return _render_shop(category_value)
+
+
+@main_bp.route('/category/<string:slug>')
+def category_page(slug):
+    category = Category.query.filter_by(slug=slug).first_or_404()
+    return _render_shop(str(category.id))
+
+
+def _render_shop(category_value: str = ''):
     sort = request.args.get('sort', 'newest')
     if sort not in {'newest', 'price_low', 'price_high'}:
         sort = 'newest'

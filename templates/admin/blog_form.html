@@ -205,6 +205,10 @@
                     <label class="bf-label" for="seo_description"><span>Meta description</span><span class="bf-count" data-count="seo_description" data-limit="160"></span></label>
                     <textarea class="bf-input" id="seo_description" name="seo_description" rows="3" maxlength="300" placeholder="Uses the short summary when empty">{{ form.get('seo_description', '') }}</textarea>
                 </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="focus_keyword">Focus keyword</label>
+                    <input class="bf-input" id="focus_keyword" name="focus_keyword" maxlength="150" placeholder="e.g. attar vs perfume difference" value="{{ form.get('focus_keyword', '') }}">
+                </div>
             </section>
         </div>
 
@@ -253,6 +257,10 @@
                 <div class="bf-field">
                     <label class="bf-label" for="author">Author</label>
                     <input class="bf-input" id="author" name="author" maxlength="100" value="{{ form.get('author', '') }}">
+                </div>
+                <div class="bf-field">
+                    <label class="bf-label" for="tags">Tags (comma-separated)</label>
+                    <input class="bf-input" id="tags" name="tags" maxlength="255" placeholder="e.g. oud, attar, gifting" value="{{ form.get('tags', '') }}">
                 </div>
                 <div class="bf-field">
                     <label class="bf-label" for="publish_date">Publish date</label>

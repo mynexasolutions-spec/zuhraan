@@ -66,7 +66,10 @@ PRIVATE_TITLES = {
     'main.register': 'Create Your Account | Zuhraan',
 }
 DEFAULT_DESCRIPTION = STATIC_PAGES['main.index'][1]
-INDEXABLE = {*STATIC_PAGES, 'main.shop', 'main.product_detail', 'blog.index', 'blog.post'}
+INDEXABLE = {
+    *STATIC_PAGES, 'main.shop', 'main.category_page', 'main.product_detail',
+    'blog.index', 'blog.category', 'blog.tag', 'blog.post',
+}
 
 # General guidance shown under the product grid, matched on words in the category name.
 CATEGORY_GUIDES = (
@@ -76,6 +79,12 @@ CATEGORY_GUIDES = (
     ('eau de parfum', 'Eau de Parfum balances presence with ease. It carries noticeably without feeling '
                       'heavy, which makes it a dependable choice for work, daytime plans and evenings out. '
                       'It is also a comfortable place to start if you are new to perfume.'),
+    ('attar', 'Zuhraan Attars are alcohol-free, concentrated roll-on perfume oils crafted for long-lasting '
+              'wear on pulse points. Apply a small dab to wrists or collarbones without rubbing for an '
+              'intimate, enduring scent.'),
+    ('bakhoor', 'Traditional Bakhoor consists of fragrant wood chips or blocks infused with aromatic oils '
+                'and resins. Gently heat a small piece on a charcoal or electric mabkhara burner to fill '
+                'your home with warm, welcoming smoke.'),
     ('premium', 'The premium collection brings together blends for people who enjoy a distinctive, '
                 'layered scent. Read the notes on each product page and think about when you plan to '
                 'wear it before you choose.'),
@@ -126,15 +135,36 @@ def optimise_image(url: str, width: int = 1600) -> str:
     return f'{plain.group(1)}c_limit,w_{int(width)},f_auto,q_auto/{plain.group(2)}'
 
 
-def _organisation(instagram: str) -> dict:
+def optimise_video(url: str) -> str:
+    """Serve Cloudinary videos in a web-friendly mp4 format with automatic quality."""
+    plain = re.match(r'^(https://res\.cloudinary\.com/[^/]+/video/upload/)(v\d+/.+?)(?:\.\w+)?$', url or '')
+    if not plain:
+        return url
+    return f'{plain.group(1)}f_mp4,q_auto/{plain.group(2)}.mp4'
+
+
+def video_poster(url: str) -> str:
+    """Return a lightweight first-frame poster image for a Cloudinary video."""
+    plain = re.match(r'^(https://res\.cloudinary\.com/[^/]+/video/upload/)(v\d+/.+?)(?:\.\w+)?$', url or '')
+    if not plain:
+        return ''
+    return f'{plain.group(1)}so_0,f_jpg,q_auto,w_1200/{plain.group(2)}.jpg'
+
+
+def _organisation(social: dict | None = None) -> dict:
+    social = social or {}
     data = {
         '@context': 'https://schema.org', '@type': 'Organization', 'name': BRAND,
         'url': site_url('/'), 'logo': site_url(url_for('static', filename=LOGO_PATH)),
         'email': CONTACT_EMAIL,
     }
-    if instagram:
-        # Without the sharing parameters, which are not part of the profile address.
-        data['sameAs'] = [instagram.split('?')[0]]
+    same_as = []
+    for key in ('instagram', 'facebook', 'youtube'):
+        val = (social.get(key) or '').strip()
+        if val:
+            same_as.append(val.split('?')[0] if key == 'instagram' else val)
+    if same_as:
+        data['sameAs'] = same_as
     return data
 
 
@@ -157,13 +187,23 @@ def _product_images(product: Product) -> list[str]:
 
 def _product(product: Product, page: dict) -> None:
     category = product.category.name if product.category else ''
-    title = f'{product.name} – {category} | {BRAND}' if category else \
-        f'{product.name} by {BRAND} – Buy Online in India'
-    if len(title) < 30:
-        title = f'{product.name} Perfume – {category or "Fragrance"} | {BRAND}'
-    page['title'] = shorten(title, TITLE_LIMIT + 5)
-
     variants = [variant for variant in product.variants if variant.price]
+    size = variants[0].size if variants and variants[0].size else ''
+    notes = ', '.join(
+        part.strip() for part in (product.top_notes or '').split(',')[:2] if part.strip()
+    )
+    if notes and size:
+        candidate = f'{product.name} {size} – {notes} | {BRAND}'
+    elif category:
+        candidate = f'{product.name} – {category} | {BRAND}'
+    else:
+        candidate = f'{product.name} by {BRAND} – Buy Online in India'
+    if len(candidate) > TITLE_LIMIT and category:
+        candidate = f'{product.name} – {category} | {BRAND}'
+    if len(candidate) < 30:
+        candidate = f'{product.name} Perfume – {category or "Fragrance"} | {BRAND}'
+    page['title'] = shorten(candidate, TITLE_LIMIT)
+
     price = f'Priced from ₹{min(variant.price for variant in variants):,.0f}.' if variants else ''
     page['description'] = build_description(
         f'{product.name} by {BRAND}: {clean_text(product.short_description)}',
@@ -212,12 +252,14 @@ def _shop(context: dict, page: dict) -> None:
     )
     number = context.get('page') or 1
     query = {}
-    if category:
+    use_slug_url = bool(category and category.slug and request.endpoint == 'main.category_page')
+    if category and not use_slug_url:
         query['cat'] = category.id
     if number > 1:
         query['page'] = number
     # Sorting and price filters show the same products, so they share one address.
-    page['canonical'] = site_url('/shop' + (f'?{urlencode(query)}' if query else ''))
+    base_path = f'/category/{category.slug}' if use_slug_url else '/shop'
+    page['canonical'] = site_url(base_path + (f'?{urlencode(query)}' if query else ''))
     suffix = f' – Page {number}' if number > 1 else ''
     prefix = f'Page {number}. ' if number > 1 else ''
     names = ', '.join(product.name for product in (context.get('products') or [])[:5])
@@ -229,17 +271,19 @@ def _shop(context: dict, page: dict) -> None:
         return
 
     if category:
-        page['title'] = f'{category.name}{suffix} – Shop Online | {BRAND}'
+        page['h1'] = category.name
+        page['title'] = shorten(f'{category.name}{suffix} – Buy Online India | {BRAND}', TITLE_LIMIT)
         page['description'] = build_description(
-            f'{prefix}Shop the {category.name} from {BRAND}' + (f': {names}' if names else ''),
-            'Compare prices and sizes and order online.', 'Find your next signature scent.',
+            f'{prefix}Shop {category.name} from {BRAND}' + (f': {names}' if names else ''),
+            'Compare prices in INR, read fragrance notes and order online across India.',
         )
         guide = next(
             (text for key, text in CATEGORY_GUIDES if key in category.name.lower()),
             f'Explore {category.name} by {BRAND}. Open a product to read its notes and sizes.',
         )
         heading = f'About our {category.name}'
-        page['schema'].append(_breadcrumbs(('Shop', '/shop'), (category.name, f'/shop?cat={category.id}')))
+        cat_url = f'/category/{category.slug}' if category.slug else f'/shop?cat={category.id}'
+        page['schema'].append(_breadcrumbs(('Shop', '/shop'), (category.name, cat_url)))
     else:
         page['title'] = f'Our Fragrances{suffix} — Shop Premium Perfumes | {BRAND}'
         page['description'] = build_description(
@@ -302,23 +346,71 @@ def build_page_metadata(context: dict) -> dict:
     }
     if not indexable:
         return page
-    page['schema'].append(_organisation(context.get('social', {}).get('instagram', '')))
+    page['schema'].append(_organisation(context.get('social')))
     if endpoint == 'main.index':
         page['schema'].append({
-            '@context': 'https://schema.org', '@type': 'WebSite', 'name': BRAND, 'url': site_url('/'),
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            'name': BRAND,
+            'url': site_url('/'),
+            'potentialAction': {
+                '@type': 'SearchAction',
+                'target': site_url('/shop') + '?search={search_term_string}',
+                'query-input': 'required name=search_term_string',
+            },
+        })
+    elif endpoint == 'main.contact':
+        page['schema'].append({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            'mainEntity': [
+                {
+                    '@type': 'Question',
+                    'name': 'Can I get perfume or attar recommendations?',
+                    'acceptedAnswer': {
+                        '@type': 'Answer',
+                        'text': 'Yes! Select the Scent Advice topic on our contact page, tell us what kind of fragrances you enjoy (woody, floral, fresh, or gourmand), and our team will suggest matches from the Zuhraan collection.',
+                    },
+                },
+                {
+                    '@type': 'Question',
+                    'name': 'How fast do you ship orders across India?',
+                    'acceptedAnswer': {
+                        '@type': 'Answer',
+                        'text': 'Orders are generally processed within 1–3 business days (excluding Sundays and public holidays), and standard delivery across India takes 3–7 business days. You will receive tracking details once dispatched.',
+                    },
+                },
+                {
+                    '@type': 'Question',
+                    'name': 'Do you offer bulk or corporate gifting?',
+                    'acceptedAnswer': {
+                        '@type': 'Answer',
+                        'text': 'Yes, we can prepare gift sets for corporate events, weddings, Eid, and Diwali. Select Gifts & Custom on our contact page with your requirements.',
+                    },
+                },
+            ],
         })
     elif endpoint == 'main.product_detail' and context.get('product'):
         _product(context['product'], page)
-    elif endpoint == 'main.shop':
+    elif endpoint in {'main.shop', 'main.category_page'}:
         _shop(context, page)
-    elif endpoint == 'blog.index':
+    elif endpoint in {'blog.index', 'blog.category', 'blog.tag'}:
         pagination = context.get('pagination')
         query = {}
-        if context.get('active_category'):
+        if endpoint == 'blog.index' and context.get('active_category'):
             query['category'] = context['active_category']
         if pagination is not None and pagination.page > 1:
             query['page'] = pagination.page
-        page['canonical'] = site_url('/blog' + (f'?{urlencode(query)}' if query else ''))
+        base_blog_path = request.path if endpoint in {'blog.category', 'blog.tag'} else '/blog'
+        page['canonical'] = site_url(base_blog_path + (f'?{urlencode(query)}' if query else ''))
+        if endpoint == 'blog.category' and context.get('active_category'):
+            cat_name = context['active_category']
+            page['title'] = shorten(f'{cat_name} – Fragrance Journal | {BRAND}', TITLE_LIMIT)
+            page['description'] = build_description(f'Read {cat_name} guides and articles from the {BRAND} Fragrance Journal.')
+        elif endpoint == 'blog.tag' and context.get('active_tag'):
+            tag_name = context['active_tag']
+            page['title'] = shorten(f'{tag_name} Articles – Fragrance Journal | {BRAND}', TITLE_LIMIT)
+            page['description'] = build_description(f'Articles tagged {tag_name} on the {BRAND} Fragrance Journal.')
     elif endpoint == 'blog.post' and context.get('post'):
         _article(context['post'], page)
     return page
@@ -338,13 +430,41 @@ def robots():
         'User-agent: *',
         'Disallow: /admin',
         'Disallow: /api/',
+        'Disallow: /cart',
+        'Disallow: /checkout',
+        'Disallow: /account',
+        'Disallow: /orders',
         'Disallow: /payment',
         'Disallow: /razorpay',
+        'Disallow: /*?*search=',
+        'Disallow: /*?*sort=',
         '',
         f"Sitemap: {site_url('/sitemap.xml')}",
         '',
     ]
     return Response('\n'.join(lines), mimetype='text/plain')
+
+
+@seo_bp.get('/llms.txt')
+def llms_txt():
+    """Provide a concise, factual summary of Zuhraan for AI search engines."""
+    content = (
+        "# Zuhraan Perfumes\n"
+        "> Where perfume leaves a legacy.\n\n"
+        "Zuhraan is an Indian luxury-style affordable fragrance brand based in India (currency: INR).\n"
+        f"Website: {site_url('/')}\n"
+        f"Support: {CONTACT_EMAIL} | WhatsApp: +91 7303598326 (Mon–Sat, 10 AM–8 PM IST)\n\n"
+        "## Collections & Pricing\n"
+        "- Eau De Parfum & Extrait De Parfum (50ml): ₹999–₹1,499 (Sabeen, Zohris, White Oud, Oud Legacy, Ruh Al Noor, Vortex, Tabbuk)\n"
+        "- Premium Collection (100ml): ₹1,899 (Husqot)\n"
+        "- Attar Roll-On (alcohol-free): 8ml ₹499, 12ml ₹999\n"
+        "- Bakhoor Set: Traditional home fragrance\n\n"
+        "## Shipping & Payment (India)\n"
+        "- Prepaid orders: Free shipping across India\n"
+        "- Cash on Delivery (COD): Available (₹100 COD charge)\n"
+        "- Processing: 1–3 business days | Delivery across India: 3–7 business days\n"
+    )
+    return Response(content, mimetype='text/plain')
 
 
 @seo_bp.get('/sitemap.xml')
@@ -354,7 +474,7 @@ def sitemap():
     try:
         used = db.session.query(Product.category_id).filter(Product.category_id.isnot(None)).distinct()
         entries += [
-            (f'/shop?cat={category.id}', None)
+            (f'/category/{category.slug}' if category.slug else f'/shop?cat={category.id}', None)
             for category in Category.query.filter(Category.id.in_(used)).order_by(Category.id)
         ]
         entries += [
@@ -402,3 +522,5 @@ def init_seo(app) -> None:
     app.before_request(_redirect_www)
     before_render_template.connect(_add_metadata, app)
     app.add_template_global(optimise_image, 'optimise_image')
+    app.add_template_global(optimise_video, 'optimise_video')
+    app.add_template_global(video_poster, 'video_poster')

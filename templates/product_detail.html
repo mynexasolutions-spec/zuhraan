@@ -89,7 +89,7 @@
                 (product.show_projection and product.projection) %}
             {% if has_product_specs %}
             <div class="product-specs-tabular">
-                <h2 class="specs-title">Product Details</h2>
+                <h2 class="specs-title">Fragrance Notes &amp; Specs</h2>
                 <table class="specs-table">
                     {% if product.show_top_notes and product.top_notes %}
                     <tr>
@@ -664,6 +664,18 @@ addToCartForm.addEventListener('submit', function(e) {
                     item_price: variantPrice
                 }]
             });
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'add_to_cart', {
+                    currency: 'INR',
+                    value: variantPrice * quantity,
+                    items: [{
+                        item_id: String(metaPixelProduct.content_ids[0]),
+                        item_name: metaPixelProduct.content_name,
+                        price: variantPrice,
+                        quantity: quantity
+                    }]
+                });
+            }
             btn.innerText = "Added to Bag";
             btn.style.background = "#22c55e"; // Green check
 

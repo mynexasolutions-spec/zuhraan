@@ -1,6 +1,14 @@
 {% extends 'base.html' %}
 
 
+{% block head_preload %}
+{% if offers %}
+<link rel="preload" as="image" href="{{ get_image_url(offers[0].image) }}">
+{% else %}
+<link rel="preload" as="image" href="{{ url_for('static', filename='images/banner/zuhran_2.webp') }}">
+{% endif %}
+{% endblock %}
+
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
@@ -190,8 +198,8 @@
 {% if media_url %}
 <section class="homepage-video-section">
     {% if media_type == 'video' %}
-    <video muted loop playsinline preload="none" class="homepage-video" data-lazy-video>
-        <source data-src="{{ media_url }}" type="video/mp4">
+    <video muted loop playsinline preload="none" poster="{{ video_poster(media_url) }}" class="homepage-video" data-lazy-video>
+        <source data-src="{{ optimise_video(media_url) }}" type="video/mp4">
     </video>
     {% else %}
     <img src="{{ optimise_image(media_url) }}" alt="Zuhraan Atmosphere" class="homepage-video" loading="lazy">

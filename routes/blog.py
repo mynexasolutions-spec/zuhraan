@@ -55,6 +55,8 @@ TEXT_LIMITS = {
     'cover_image_alt': 200,
     'seo_title': 200,
     'seo_description': 300,
+    'focus_keyword': 150,
+    'tags': 255,
     'highlight_word': 60,
     'takeaway': 600,
 }
@@ -80,7 +82,13 @@ def _allow_image_attribute(tag: str, name: str, value: str) -> bool:
     return name == 'alt'
 
 
-ALLOWED_ATTRIBUTES = {'a': ['href', 'title'], 'li': ['data-list'], 'img': _allow_image_attribute}
+ALLOWED_ATTRIBUTES = {
+    'a': ['href', 'title'],
+    'li': ['data-list'],
+    'img': _allow_image_attribute,
+    'h2': ['id'],
+    'h3': ['id'],
+}
 # An <img> left without a source after cleaning.
 EMPTY_IMAGE = re.compile(r'<img(?:\s+(?!src=)[\w-]+(?:="[^"]*")?)*\s*/?>')
 
@@ -276,6 +284,98 @@ def index():
     )
 
 
+def _build_toc(html: str) -> tuple[str, list[dict[str, str]]]:
+    """Add anchor ids to H2 headings and return (html, toc_items)."""
+    toc: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    def replace_h2(match: re.Match) -> str:
+        attrs = match.group(1) or ''
+        inner = match.group(2)
+        text = _plain_text(inner)
+        if not text:
+            return match.group(0)
+        id_match = re.search(r'\bid="([^"]+)"', attrs)
+        anchor = id_match.group(1) if id_match else slugify(text)[:80].strip('-') or 'section'
+        base = anchor
+        suffix = 2
+        while anchor in seen:
+            anchor = f'{base}-{suffix}'
+            suffix += 1
+        seen.add(anchor)
+        toc.append({'id': anchor, 'text': text})
+        if id_match:
+            return match.group(0)
+        return f'<h2 id="{anchor}"{attrs}>{inner}</h2>'
+
+    updated = re.sub(r'(?is)<h2([^>]*)>(.*?)</h2>', replace_h2, html or '')
+    return updated, toc
+
+
+@blog_bp.get('/category/<string:slug>')
+def category(slug):
+    page = max(request.args.get('page', 1, type=int), 1)
+    try:
+        all_cats = _ordered_categories({
+            row[0] for row in _published_posts().with_entities(BlogPost.category).distinct().all()
+        })
+        matched = next((name for name in all_cats if slugify(name) == slug), '')
+        if not matched:
+            abort(404)
+        pagination = _published_posts().filter(BlogPost.category == matched).order_by(
+            BlogPost.published_at.desc(), BlogPost.id.desc(),
+        ).paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Blog category listing could not be loaded.')
+        abort(503)
+    return render_template(
+        'main/blog.html',
+        pagination=pagination,
+        categories=all_cats,
+        active_category=matched,
+        blog_page=_page_settings(),
+    )
+
+
+@blog_bp.get('/tag/<string:slug>')
+def tag(slug):
+    page = max(request.args.get('page', 1, type=int), 1)
+    try:
+        all_cats = _ordered_categories({
+            row[0] for row in _published_posts().with_entities(BlogPost.category).distinct().all()
+        })
+        posts_with_tags = _published_posts().filter(BlogPost.tags.isnot(None)).order_by(
+            BlogPost.published_at.desc(), BlogPost.id.desc(),
+        ).all()
+        matched_ids = []
+        active_tag = ''
+        for item in posts_with_tags:
+            for part in (item.tags or '').split(','):
+                clean = part.strip()
+                if clean and slugify(clean) == slug:
+                    matched_ids.append(item.id)
+                    active_tag = active_tag or clean
+                    break
+        if not matched_ids:
+            abort(404)
+        pagination = _published_posts().filter(BlogPost.id.in_(matched_ids)).order_by(
+            BlogPost.published_at.desc(), BlogPost.id.desc(),
+        ).paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception('Blog tag listing could not be loaded.')
+        abort(503)
+    return render_template(
+        'main/blog.html',
+        pagination=pagination,
+        categories=all_cats,
+        active_category='',
+        active_tag=active_tag,
+        blog_page=_page_settings(),
+    )
+
+
 @blog_bp.get('/<slug>')
 def post(slug):
     try:
@@ -294,10 +394,12 @@ def post(slug):
         db.session.rollback()
         current_app.logger.exception('Related products could not be loaded.')
         products = []
+    sanitized, toc = _build_toc(sanitize_content(entry.content))
     return render_template(
         'main/blog_post.html',
         post=entry,
-        content=sanitize_content(entry.content),
+        content=sanitized,
+        toc=toc,
         related=related,
         products=products,
         blog_page=_page_settings(),

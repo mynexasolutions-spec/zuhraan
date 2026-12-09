@@ -73,6 +73,17 @@
             </div>
             {% endif %}
 
+            {% if toc and toc|length >= 2 %}
+            <details class="post-toc" style="margin: 0 0 24px; padding: 14px 18px; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; background: rgba(255,255,255,0.6);">
+                <summary style="cursor: pointer; font-weight: 600; font-size: 0.95rem;">In This Guide</summary>
+                <ul style="margin: 10px 0 0 18px; padding: 0; line-height: 1.7; font-size: 0.92rem;">
+                    {% for item in toc %}
+                    <li><a href="#{{ item.id }}" style="color: inherit; text-decoration: underline;">{{ item.text }}</a></li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+
             {# content is sanitized server-side in routes/blog.py #}
             <div class="post-content">{{ content|safe }}</div>
 
