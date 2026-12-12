@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from dotenv import load_dotenv
 load_dotenv() # Load variables from .env
 
-from flask import Flask, session
+from flask import Flask, request, session
 from flask_wtf.csrf import CSRFProtect
 import bleach
 from sqlalchemy import inspect, text
@@ -112,12 +112,35 @@ app.config['SESSION_COOKIE_SECURE'] = environment_flag(
 app.config['SITE_URL'] = os.environ.get('SITE_URL', 'https://zuhraanofficial.com').strip().rstrip('/')
 app.config['GA4_MEASUREMENT_ID'] = os.environ.get('GA4_MEASUREMENT_ID', '').strip()
 app.config['GOOGLE_SITE_VERIFICATION'] = os.environ.get('GOOGLE_SITE_VERIFICATION', '').strip()
-app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 60 * 60 * 24 * 30  # 30 days for static assets
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 60 * 60 * 24 * 365  # 1 year for static assets
+app.config['COMPRESS_ALGORITHM'] = ['br', 'gzip']
+app.config['COMPRESS_MIN_SIZE'] = 500
 try:
     from flask_compress import Compress
     Compress(app)
 except ImportError:
     pass
+
+
+@app.after_request
+def apply_security_and_cache_headers(response):
+    """Apply standard security headers, hide server headers, and cache static assets."""
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    if request.is_secure or is_production_runtime():
+        response.headers.setdefault(
+            'Strict-Transport-Security',
+            'max-age=31536000; includeSubDomains',
+        )
+    response.headers.pop('X-Powered-By', None)
+    if request.path.startswith('/static/'):
+        if request.args.get('v'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        else:
+            response.headers.setdefault('Cache-Control', 'public, max-age=2592000')
+    return response
 app.config['META_PIXEL_ID'] = os.environ.get(
     'META_PIXEL_ID',
     '2200260290560993',
@@ -230,12 +253,12 @@ cloudinary.config(
 
 @app.context_processor
 def utility_processor():
-    def get_image_url(image_path, cache_bust=None):
+    def get_image_url(image_path, cache_bust=None, width=900):
         image_path = image_path.strip() if isinstance(image_path, str) else ''
         if not image_path:
             return "/static/images/banner/zuhran_2.webp"
         if image_path.startswith('http'):
-            image_path = optimise_image(image_path)
+            image_path = optimise_image(image_path, width=width)
             # Add cache-busting parameter for Cloudinary URLs
             if cache_bust:
                 separator = '&' if '?' in image_path else '?'
@@ -653,4 +676,5 @@ if __name__ == '__main__':
         host=server_host,
         port=server_port,
         threads=waitress_threads,
+        ident=None,
     )

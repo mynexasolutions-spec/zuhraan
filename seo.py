@@ -9,6 +9,7 @@ from xml.sax.saxutils import escape
 from flask import Blueprint, Response, before_render_template, current_app, redirect, request, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
+from blog_posts_data import get_static_posts
 from models import BlogPost, Category, Product, db
 
 seo_bp = Blueprint('seo', __name__)
@@ -23,19 +24,19 @@ TITLE_LIMIT = 60
 # Pages without their own entry (cart, account, checkout and so on) are kept out of search.
 STATIC_PAGES = {
     'main.index': (
-        'Zuhraan — Premium Perfumes & Fragrances Online',
-        'Shop Zuhraan perfumes online: Eau de Parfum, Extrait de Parfum and more. '
-        'Discover fragrance notes, compare sizes and find your signature scent.',
+        'Zuhraan | Premium Ethanol-Free Perfumes Online in India',
+        "Shop Zuhraan's premium ethanol-free perfumes online in India. Discover oud, gourmand & "
+        'floral scents in INR with pan-India delivery. Order now.',
     ),
     'main.about': (
-        'About Zuhraan — Our Story, Founder & Perfume Craft',
-        'Meet Zuhraan: the story behind the brand, the founder’s vision and the values that '
-        'guide how every fragrance in our collection is created and presented.',
+        'About Zuhraan | Ethanol-Free Perfume Brand in India',
+        'Discover the story behind Zuhraan, an Indian perfume house crafting premium ethanol-free '
+        'fragrances, oud blends and refined everyday scents.',
     ),
     'main.contact': (
-        'Contact Zuhraan — Scent Advice & Order Support',
-        'Contact the Zuhraan team for scent advice, gift ideas, order status or general '
-        'questions. Send us a message and our support team will reply soon.',
+        'Contact Zuhraan | Ethanol-Free Scent Advice & Support',
+        'Contact Zuhraan for ethanol-free perfume recommendations, gifting enquiries or order '
+        'support across India. Message our team on WhatsApp or email.',
     ),
     'main.privacy': (
         'Privacy Policy — How Zuhraan Protects Your Data',
@@ -45,12 +46,12 @@ STATIC_PAGES = {
     'main.terms': (
         'Terms & Conditions for Shopping at Zuhraan',
         'The terms that apply when you shop with Zuhraan, including orders, cancellations, '
-        'payments, shipping and delivery for our perfumes and fragrances.',
+        'payments, shipping and delivery for our ethanol-free perfumes.',
     ),
     'main.shipping': (
         'Shipping & Delivery Information | Zuhraan',
-        'How Zuhraan processes and ships your order: processing time, estimated delivery '
-        'time and how to track your perfume parcel after it leaves us.',
+        'How Zuhraan processes and ships your ethanol-free perfume order across India: '
+        'processing time, estimated delivery time and shipment tracking.',
     ),
     'main.cancellation': (
         'Cancellation, Returns & Refunds | Zuhraan',
@@ -73,23 +74,23 @@ INDEXABLE = {
 
 # General guidance shown under the product grid, matched on words in the category name.
 CATEGORY_GUIDES = (
-    ('extrait', 'Extrait de Parfum is the most concentrated of the common perfume formats. It tends '
-                'to feel deep and rich and to sit close to the skin, so one or two sprays are usually '
-                'enough. Many people keep it for evenings, celebrations and cooler weather.'),
-    ('eau de parfum', 'Eau de Parfum balances presence with ease. It carries noticeably without feeling '
-                      'heavy, which makes it a dependable choice for work, daytime plans and evenings out. '
-                      'It is also a comfortable place to start if you are new to perfume.'),
-    ('attar', 'Zuhraan Attars are alcohol-free, concentrated roll-on perfume oils crafted for long-lasting '
-              'wear on pulse points. Apply a small dab to wrists or collarbones without rubbing for an '
-              'intimate, enduring scent.'),
+    ('extrait', 'Zuhraan Extrait De Parfum brings together rich, ethanol-free blends with deeper '
+                'fragrance character. Crafted without ethanol for a smoother opening, these non-alcoholic '
+                'perfumes are especially popular for evenings, festive occasions and cooler weather.'),
+    ('eau de parfum', 'Zuhraan Eau De Parfum offers balanced, ethanol-free perfumes designed for '
+                      'effortless wear from daytime routines to evening plans. Explore woody oud, '
+                      'gourmand, floral and fresh fragrances crafted for India.'),
+    ('attar', 'Zuhraan Attars are ethanol-free, concentrated roll-on perfume oils crafted for '
+              'wear on pulse points. Apply a small dab to wrists or collarbones without rubbing '
+              'for an intimate scent experience.'),
     ('bakhoor', 'Traditional Bakhoor consists of fragrant wood chips or blocks infused with aromatic oils '
                 'and resins. Gently heat a small piece on a charcoal or electric mabkhara burner to fill '
-                'your home with warm, welcoming smoke.'),
-    ('premium', 'The premium collection brings together blends for people who enjoy a distinctive, '
-                'layered scent. Read the notes on each product page and think about when you plan to '
-                'wear it before you choose.'),
-    ('upcoming', 'This section previews products that are on the way. Open a product to see its details, '
-                 'and contact our team if you would like to know when something becomes available.'),
+                'your home with warm, welcoming aroma.'),
+    ('premium', 'The Zuhraan Premium Collection brings together signature ethanol-free blends for '
+                'people who enjoy a distinctive, layered scent. Read the top, heart and base notes on '
+                'each product page before you choose.'),
+    ('upcoming', 'This section previews upcoming Zuhraan ethanol-free fragrances and roll-on attars. '
+                 'Open a product to view its details, or contact our team for availability updates.'),
 )
 
 
@@ -186,32 +187,54 @@ def _product_images(product: Product) -> list[str]:
 
 
 def _product(product: Product, page: dict) -> None:
+    page['og_type'] = 'product'
     category = product.category.name if product.category else ''
     variants = [variant for variant in product.variants if variant.price]
     size = variants[0].size if variants and variants[0].size else ''
+    slug_or_name = f'{product.slug or ""} {product.name or ""}'.lower()
+    is_bakhoor = 'bakhoor' in slug_or_name
+    is_attar = 'attar' in slug_or_name
     notes = ', '.join(
         part.strip() for part in (product.top_notes or '').split(',')[:2] if part.strip()
     )
-    if notes and size:
-        candidate = f'{product.name} {size} – {notes} | {BRAND}'
-    elif category:
-        candidate = f'{product.name} – {category} | {BRAND}'
+
+    if is_bakhoor:
+        candidate = f'{product.name} – Traditional Home Fragrance | {BRAND}'
+    elif is_attar:
+        candidate = (
+            f'{product.name} {size} – Ethanol-Free Perfume Oil | {BRAND}'
+            if size
+            else f'{product.name} – Ethanol-Free Perfume Oil | {BRAND}'
+        )
+    elif size:
+        candidate = f'{product.name} – Ethanol-Free Perfume {size} | {BRAND}'
     else:
-        candidate = f'{product.name} by {BRAND} – Buy Online in India'
-    if len(candidate) > TITLE_LIMIT and category:
-        candidate = f'{product.name} – {category} | {BRAND}'
-    if len(candidate) < 30:
-        candidate = f'{product.name} Perfume – {category or "Fragrance"} | {BRAND}'
+        candidate = f'{product.name} – Ethanol-Free Perfume | {BRAND}'
+    if len(candidate) > TITLE_LIMIT:
+        candidate = f'{product.name} Ethanol-Free Perfume | {BRAND}'
     page['title'] = shorten(candidate, TITLE_LIMIT)
 
-    price = f'Priced from ₹{min(variant.price for variant in variants):,.0f}.' if variants else ''
-    page['description'] = build_description(
-        f'{product.name} by {BRAND}: {clean_text(product.short_description)}',
-        f'Part of our {category}.' if category else '',
-        price,
-        f'Order {product.name} online from the {BRAND} store.',
-        'See sizes, details and reviews.',
-    )
+    price = f'From ₹{min(variant.price for variant in variants):,.0f}.' if variants else ''
+    short_clean = clean_text(product.short_description)
+    if is_bakhoor:
+        lead = f'Shop {product.name} by {BRAND}: {short_clean}' if short_clean else f'Shop {product.name} by {BRAND}.'
+        extras = (
+            price,
+            'Traditional Arabic home fragrance with pan-India delivery.',
+            f'Order {product.name} online from {BRAND}.',
+        )
+    else:
+        lead = (
+            f'Buy {product.name} ethanol-free perfume by {BRAND}. {short_clean}'
+            if short_clean
+            else f'Buy {product.name} ethanol-free perfume by {BRAND}.'
+        )
+        extras = (
+            f'Top notes: {notes}.' if notes else '',
+            price,
+            f'Order {product.name} online in India with free prepaid shipping.',
+        )
+    page['description'] = build_description(lead, *extras)
     images = _product_images(product)
     if images:
         page['image'] = images[0]
@@ -221,27 +244,83 @@ def _product(product: Product, page: dict) -> None:
         'description': clean_text(product.short_description or product.full_description) or page['description'],
         'sku': product.slug, 'brand': {'@type': 'Brand', 'name': BRAND},
     }
+    if category:
+        data['category'] = category
     if images:
         data['image'] = images
+
+    additional_properties = []
+    if not is_bakhoor:
+        additional_properties.append({
+            '@type': 'PropertyValue',
+            'name': 'Formulation',
+            'value': 'Ethanol-Free (Alcohol-Free)',
+        })
+    if category:
+        additional_properties.append({
+            '@type': 'PropertyValue',
+            'name': 'Collection',
+            'value': category,
+        })
+    if product.show_top_notes and product.top_notes:
+        additional_properties.append({
+            '@type': 'PropertyValue',
+            'name': 'Top Notes',
+            'value': clean_text(product.top_notes),
+        })
+    if product.show_middle_notes and product.middle_notes:
+        additional_properties.append({
+            '@type': 'PropertyValue',
+            'name': 'Heart Notes',
+            'value': clean_text(product.middle_notes),
+        })
+    if product.show_base_notes and product.base_notes:
+        additional_properties.append({
+            '@type': 'PropertyValue',
+            'name': 'Base Notes',
+            'value': clean_text(product.base_notes),
+        })
+    if additional_properties:
+        data['additionalProperty'] = additional_properties
+
     offers = [
         {
             '@type': 'Offer', 'priceCurrency': 'INR', 'price': f'{variant.price:.2f}', 'url': page['canonical'],
+            'itemCondition': 'https://schema.org/NewCondition',
             'availability': 'https://schema.org/' + ('InStock' if (variant.stock_quantity or 0) > 0 else 'OutOfStock'),
+            'seller': {'@type': 'Organization', 'name': BRAND},
         }
         for variant in variants
     ]
     if offers:
         data['offers'] = offers if len(offers) > 1 else offers[0]
-    # Ratings come only from real approved reviews.
-    ratings = [review.rating for review in product.reviews if review.is_approved]
-    if ratings:
+    # Ratings and reviews come strictly from real approved reviews.
+    approved_reviews = [review for review in product.reviews if review.is_approved]
+    if approved_reviews:
+        ratings = [review.rating for review in approved_reviews]
         data['aggregateRating'] = {
             '@type': 'AggregateRating', 'ratingValue': round(sum(ratings) / len(ratings), 1),
             'reviewCount': len(ratings),
         }
+        data['review'] = [
+            {
+                '@type': 'Review',
+                'author': {'@type': 'Person', 'name': clean_text(review.customer_name) or 'Verified Buyer'},
+                'reviewRating': {
+                    '@type': 'Rating',
+                    'ratingValue': review.rating,
+                    'bestRating': 5,
+                    'worstRating': 1,
+                },
+                'reviewBody': clean_text(review.comment),
+                **({'datePublished': review.created_at.date().isoformat()} if review.created_at else {}),
+            }
+            for review in approved_reviews[:10]
+        ]
     crumbs = [('Shop', '/shop')]
-    if category:
-        crumbs.append((category, f'/shop?cat={product.category_id}'))
+    if category and product.category:
+        cat_path = f'/category/{product.category.slug}' if product.category.slug else f'/shop?cat={product.category_id}'
+        crumbs.append((category, cat_path))
     page['schema'] += [data, _breadcrumbs(*crumbs, (product.name, f'/product/{product.slug}'))]
 
 
@@ -257,7 +336,7 @@ def _shop(context: dict, page: dict) -> None:
         query['cat'] = category.id
     if number > 1:
         query['page'] = number
-    # Sorting and price filters show the same products, so they share one address.
+    # Sorting and price filters show the same products, so they share one canonical address.
     base_path = f'/category/{category.slug}' if use_slug_url else '/shop'
     page['canonical'] = site_url(base_path + (f'?{urlencode(query)}' if query else ''))
     suffix = f' – Page {number}' if number > 1 else ''
@@ -266,54 +345,72 @@ def _shop(context: dict, page: dict) -> None:
 
     if search:
         page['title'] = shorten(f'Search: {search} | {BRAND} Perfumes', TITLE_LIMIT)
-        page['description'] = build_description(f'Search results for {search} in the {BRAND} perfume store.')
+        page['description'] = build_description(f'Search results for {search} in the {BRAND} ethanol-free perfume store.')
         page['robots'] = 'noindex, follow'
         return
 
+    # Keep faceted filter combinations out of the index while preserving clean canonicals.
+    has_facet_filter = (
+        context.get('active_min_price') is not None
+        or context.get('active_max_price') is not None
+        or context.get('active_sale') == 1
+        or (context.get('active_sort') not in {None, '', 'newest'})
+    )
+    if has_facet_filter:
+        page['robots'] = 'noindex, follow'
+
     if category:
         page['h1'] = category.name
-        page['title'] = shorten(f'{category.name}{suffix} – Buy Online India | {BRAND}', TITLE_LIMIT)
+        page['title'] = shorten(f'Ethanol-Free {category.name}{suffix} India | {BRAND}', TITLE_LIMIT)
         page['description'] = build_description(
-            f'{prefix}Shop {category.name} from {BRAND}' + (f': {names}' if names else ''),
+            f'{prefix}Shop ethanol-free {category.name} from {BRAND}' + (f': {names}' if names else ''),
             'Compare prices in INR, read fragrance notes and order online across India.',
         )
         guide = next(
             (text for key, text in CATEGORY_GUIDES if key in category.name.lower()),
-            f'Explore {category.name} by {BRAND}. Open a product to read its notes and sizes.',
+            f'Explore ethanol-free {category.name} by {BRAND}. Open a product to read its notes and sizes.',
         )
         heading = f'About our {category.name}'
         cat_url = f'/category/{category.slug}' if category.slug else f'/shop?cat={category.id}'
         page['schema'].append(_breadcrumbs(('Shop', '/shop'), (category.name, cat_url)))
     else:
-        page['title'] = f'Our Fragrances{suffix} — Shop Premium Perfumes | {BRAND}'
+        page['title'] = shorten(f'Shop {suffix} in India | {BRAND}', TITLE_LIMIT)
         page['description'] = build_description(
-            f'{prefix}Browse every {BRAND} fragrance in one place' + (f', including {names}' if names else ''),
-            'Filter by category or price and order online.', 'Find your signature scent.',
+            f'{prefix}Browse every {BRAND} ethanol-free perfume in India' + (f', including {names}' if names else ''),
+            'Compare fragrance notes and INR prices, and order online with pan-India delivery.',
         )
         guide = (
-            f'The {BRAND} collection brings our perfumes together so you can compare them side by side. '
-            'Eau de Parfum is an easy everyday choice, while Extrait de Parfum is more concentrated '
-            'and feels richer.'
+            f'The {BRAND} collection brings our ethanol-free perfumes together so you can compare them side by side. '
+            'Explore Eau De Parfum for balanced daily wear, Extrait De Parfum for richer oud and spicy blends, '
+            'and our Premium Collection for signature occasions.'
         )
-        heading = f'Choosing a {BRAND} perfume'
+        heading = f'Choosing a {BRAND} ethanol-free perfume'
 
     paragraphs = [guide]
     if names:
         paragraphs.append(f'On this page you will find {names}.')
     paragraphs.append(
-        'A perfume changes as you wear it. Top notes make the first impression, heart notes form its '
-        'character and base notes stay the longest. Read the notes on each product page, think about '
-        'the season and occasion, and give a new scent a few hours on your skin before judging it. '
-        'Moisturised skin and pulse points such as the wrists and neck help you enjoy it for longer.'
+        'Every ethanol-free fragrance unfolds in layers. Top notes create the first impression, heart notes form its '
+        'character and base notes stay the longest. Read the verified notes on each product page, consider the season '
+        'and occasion, and apply on pulse points such as wrists and neck.'
     )
     paragraphs.append(
-        'To order, open a product, choose the size you want, add it to your bag and complete checkout. '
-        'If you are not sure which fragrance suits you or the person you are buying for, send us a message.'
+        'To order, open a product, choose your preferred size, add it to your bag and complete checkout in INR. '
+        'Prepaid orders enjoy free shipping across India, and Cash on Delivery is also available.'
     )
     page['intro'] = {'heading': heading, 'paragraphs': paragraphs}
 
 
 def _article(post: BlogPost, page: dict) -> None:
+    page['og_type'] = 'article'
+    raw_title = (post.seo_title or '').strip()
+    if raw_title:
+        page['title'] = shorten(raw_title, TITLE_LIMIT)
+    else:
+        page['title'] = shorten(f'{post.title} | {BRAND}', TITLE_LIMIT)
+    page['description'] = build_description(
+        post.seo_description or post.excerpt or f'Read {post.title} on the {BRAND} Fragrance Journal.'
+    )
     published = post.published_at or post.created_at
     data = {
         '@context': 'https://schema.org', '@type': 'BlogPosting', 'headline': post.title,
@@ -341,6 +438,7 @@ def build_page_metadata(context: dict) -> dict:
         'canonical': site_url(request.path) if indexable else None,
         'robots': None if indexable else 'noindex, follow',
         'image': site_url(url_for('static', filename=LOGO_PATH)),
+        'og_type': 'website',
         'schema': [],
         'intro': None,
     }
@@ -401,16 +499,50 @@ def build_page_metadata(context: dict) -> dict:
             query['category'] = context['active_category']
         if pagination is not None and pagination.page > 1:
             query['page'] = pagination.page
+            page['robots'] = 'noindex, follow'
         base_blog_path = request.path if endpoint in {'blog.category', 'blog.tag'} else '/blog'
         page['canonical'] = site_url(base_blog_path + (f'?{urlencode(query)}' if query else ''))
-        if endpoint == 'blog.category' and context.get('active_category'):
+        if endpoint == 'blog.index':
+            page['title'] = shorten(f'Fragrance Journal – Alcohol-Free Perfume Guides | {BRAND}', TITLE_LIMIT)
+            page['description'] = build_description(
+                f'Explore {BRAND} Fragrance Journal guides on alcohol-free perfumes in India, oud, '
+                'fragrance notes, gifting and Arabic scents.'
+            )
+            page['schema'].append({
+                '@context': 'https://schema.org',
+                '@type': ['Blog', 'CollectionPage'],
+                'name': f'{BRAND} Fragrance Journal',
+                'description': page['description'],
+                'url': page['canonical'],
+                'publisher': {
+                    '@type': 'Organization',
+                    'name': BRAND,
+                    'logo': {'@type': 'ImageObject', 'url': site_url(url_for('static', filename=LOGO_PATH))},
+                },
+            })
+            page['schema'].append(_breadcrumbs(('Blog', '/blog')))
+        elif endpoint == 'blog.category' and context.get('active_category'):
             cat_name = context['active_category']
             page['title'] = shorten(f'{cat_name} – Fragrance Journal | {BRAND}', TITLE_LIMIT)
-            page['description'] = build_description(f'Read {cat_name} guides and articles from the {BRAND} Fragrance Journal.')
+            page['description'] = build_description(
+                f'Read {cat_name} guides on alcohol-free perfumes, oud and fragrance care from the {BRAND} Fragrance Journal.'
+            )
+            if pagination is not None and pagination.total < 2:
+                page['robots'] = 'noindex, follow'
+            page['schema'].append({
+                '@context': 'https://schema.org',
+                '@type': 'CollectionPage',
+                'name': f'{cat_name} – {BRAND} Fragrance Journal',
+                'description': page['description'],
+                'url': page['canonical'],
+            })
+            page['schema'].append(_breadcrumbs(('Blog', '/blog'), (cat_name, request.path)))
         elif endpoint == 'blog.tag' and context.get('active_tag'):
             tag_name = context['active_tag']
             page['title'] = shorten(f'{tag_name} Articles – Fragrance Journal | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(f'Articles tagged {tag_name} on the {BRAND} Fragrance Journal.')
+            if pagination is not None and pagination.total < 2:
+                page['robots'] = 'noindex, follow'
     elif endpoint == 'blog.post' and context.get('post'):
         _article(context['post'], page)
     return page
@@ -428,6 +560,7 @@ def _add_metadata(sender, template, context, **extra) -> None:
 def robots():
     lines = [
         'User-agent: *',
+        'Allow: /static/',
         'Disallow: /admin',
         'Disallow: /api/',
         'Disallow: /cart',
@@ -438,6 +571,8 @@ def robots():
         'Disallow: /razorpay',
         'Disallow: /*?*search=',
         'Disallow: /*?*sort=',
+        'Disallow: /*?*min_price=',
+        'Disallow: /*?*max_price=',
         '',
         f"Sitemap: {site_url('/sitemap.xml')}",
         '',
@@ -451,13 +586,13 @@ def llms_txt():
     content = (
         "# Zuhraan Perfumes\n"
         "> Where perfume leaves a legacy.\n\n"
-        "Zuhraan is an Indian luxury-style affordable fragrance brand based in India (currency: INR).\n"
+        "Zuhraan is an Indian luxury-style, ethanol-free (alcohol-free) perfume brand based in India (currency: INR).\n"
         f"Website: {site_url('/')}\n"
         f"Support: {CONTACT_EMAIL} | WhatsApp: +91 7303598326 (Mon–Sat, 10 AM–8 PM IST)\n\n"
-        "## Collections & Pricing\n"
-        "- Eau De Parfum & Extrait De Parfum (50ml): ₹999–₹1,499 (Sabeen, Zohris, White Oud, Oud Legacy, Ruh Al Noor, Vortex, Tabbuk)\n"
-        "- Premium Collection (100ml): ₹1,899 (Husqot)\n"
-        "- Attar Roll-On (alcohol-free): 8ml ₹499, 12ml ₹999\n"
+        "## Ethanol-Free Collections & Pricing\n"
+        "- Eau De Parfum & Extrait De Parfum (50ml, ethanol-free): ₹999–₹1,499 (Sabeen, Zohris, White Oud, Oud Legacy, Ruh Al Noor, Vortex, Tabbuk)\n"
+        "- Premium Collection (100ml, ethanol-free): ₹1,899 (Husqot)\n"
+        "- Attar Roll-On (12ml, ethanol-free): ₹999\n"
         "- Bakhoor Set: Traditional home fragrance\n\n"
         "## Shipping & Payment (India)\n"
         "- Prepaid orders: Free shipping across India\n"
@@ -486,16 +621,31 @@ def sitemap():
         db.session.rollback()
         current_app.logger.exception('Sitemap could not read the catalogue.')
         return Response('Sitemap is temporarily unavailable.', status=503, mimetype='text/plain')
+    blog_slugs_seen: set[str] = set()
+    category_counts: dict[str, int] = {}
     try:
-        entries += [
-            (url_for('blog.post', slug=slug), updated)
-            for slug, updated in db.session.query(BlogPost.slug, BlogPost.updated_at)
+        for slug, updated, cat in (
+            db.session.query(BlogPost.slug, BlogPost.updated_at, BlogPost.category)
             .filter(BlogPost.status == 'published').order_by(BlogPost.id)
-        ]
+        ):
+            blog_slugs_seen.add(slug)
+            entries.append((url_for('blog.post', slug=slug), updated))
+            if cat:
+                category_counts[cat] = category_counts.get(cat, 0) + 1
     except SQLAlchemyError:
         # The shop pages are still worth listing if the blog table is unavailable.
         db.session.rollback()
         current_app.logger.exception('Sitemap could not read the blog.')
+    if not current_app.config.get('TESTING') or current_app.config.get('INCLUDE_STATIC_BLOG_IN_TESTS'):
+        for item in get_static_posts():
+            if item.slug not in blog_slugs_seen:
+                entries.append((url_for('blog.post', slug=item.slug), item.updated_at or item.published_at))
+                if item.category:
+                    category_counts[item.category] = category_counts.get(item.category, 0) + 1
+    from routes.admin import slugify as _slugify
+    for cat_name, count in sorted(category_counts.items()):
+        if count >= 2:
+            entries.append((f'/blog/category/{_slugify(cat_name)}', None))
 
     rows = []
     for path, changed in entries:

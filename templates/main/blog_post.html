@@ -1,21 +1,20 @@
 {% extends 'base.html' %}
 {% from 'components/blog_icons.html' import icon, category_icon %}
 
-{% set page_title = post.seo_title or post.title %}
-{% set page_description = post.seo_description or post.excerpt or 'Read this article from Zuhraan.' %}
 {% set post_url = url_for('blog.post', slug=post.slug, _external=True) %}
 
-{% block title %}{{ page_title }} - Zuhraan{% endblock %}
-{% block description %}{{ page_description }}{% endblock %}
-{% block og_title %}{{ post.seo_title or post.title }}{% endblock %}
-{% block og_description %}{{ post.seo_description or post.excerpt or '' }}{% endblock %}
-{% block twitter_title %}{{ post.seo_title or post.title }}{% endblock %}
-{% block twitter_description %}{{ post.seo_description or post.excerpt or '' }}{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/blog_post.css', v='4') }}">
+{% block head_preload %}
+{% if post.cover_image %}
+<link rel="preload" as="image" href="{{ blog_image(post.cover_image, 1500) }}" fetchpriority="high">
+{% endif %}
 {% endblock %}
+
+{% block title %}{{ seo.title }}{% endblock %}
+{% block description %}{{ seo.description }}{% endblock %}
+{% block og_title %}{{ seo.title }}{% endblock %}
+{% block og_description %}{{ seo.description }}{% endblock %}
+{% block twitter_title %}{{ seo.title }}{% endblock %}
+{% block twitter_description %}{{ seo.description }}{% endblock %}
 
 {% block body_class %}blog-detail{% endblock %}
 
@@ -35,9 +34,12 @@
         <h1 class="post-title">{{ before }}{% if marked %}<em>{{ marked }}</em>{% endif %}{{ after }}</h1>
         <div class="post-meta">
             <span>{{ icon('calendar') }}{{ (post.published_at or post.created_at).strftime('%d %B %Y') }}</span>
+            {% if post.updated_at and (post.published_at or post.created_at) and post.updated_at.date() != (post.published_at or post.created_at).date() %}
+            <span>Updated {{ post.updated_at.strftime('%d %B %Y') }}</span>
+            {% endif %}
             <span>{{ icon('clock') }}{{ blog_read_minutes(content) }} min read</span>
             <span>{{ icon('user') }}{{ post.author or 'Zuhraan Team' }}</span>
-            {% if post.category %}<span>{{ icon('tag') }}{{ post.category }}</span>{% endif %}
+            {% if post.category %}<span>{{ icon('tag') }}<a href="{{ url_for('blog.category', slug=blog_slugify(post.category)) }}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">{{ post.category }}</a></span>{% endif %}
         </div>
     </div>
 </div>
@@ -74,7 +76,7 @@
             {% endif %}
 
             {% if toc and toc|length >= 2 %}
-            <details class="post-toc" style="margin: 0 0 24px; padding: 14px 18px; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; background: rgba(255,255,255,0.6);">
+            <details class="post-toc" open style="margin: 0 0 24px; padding: 14px 18px; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; background: rgba(255,255,255,0.6);">
                 <summary style="cursor: pointer; font-weight: 600; font-size: 0.95rem;">In This Guide</summary>
                 <ul style="margin: 10px 0 0 18px; padding: 0; line-height: 1.7; font-size: 0.92rem;">
                     {% for item in toc %}
@@ -87,12 +89,31 @@
             {# content is sanitized server-side in routes/blog.py #}
             <div class="post-content">{{ content|safe }}</div>
 
+            {% if post.faqs %}
+            <section class="post-faq" aria-labelledby="post-faq-heading">
+                <h2 id="post-faq-heading">Frequently Asked Questions</h2>
+                <div class="home-seo-faq">
+                    {% for faq in post.faqs %}
+                    <details>
+                        <summary>{{ faq.q }}</summary>
+                        <p>{{ faq.a }}</p>
+                    </details>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
             {% if post.takeaway %}
             <div class="post-takeaway">
                 {% if blog_page.takeaway_heading %}<h2>{{ blog_page.takeaway_heading }}</h2>{% endif %}
                 <p>{{ post.takeaway }}</p>
             </div>
             {% endif %}
+
+            <aside class="post-about-brand" aria-label="About Zuhraan">
+                <h3>About Zuhraan</h3>
+                <p>Written by the <strong>{{ post.author or 'Zuhraan Team' }}</strong>. Zuhraan is an Indian fragrance house offering alcohol-free perfumes across woody oud, spicy Arabic, sweet gourmand, and fresh profiles in transparent INR pricing with pan-India delivery. <a href="{{ url_for('main.shop') }}">Explore our alcohol-free perfumes</a> or <a href="{{ url_for('main.about') }}">learn more about Zuhraan</a>.</p>
+            </aside>
         </article>
 
         {% if blog_page.follow_show %}
@@ -124,8 +145,8 @@
         <div class="post-product-grid">
             {% for product in products %}
             {% set variant = product.variants[0] if product.variants else none %}
-            <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="post-product-card">
-                <img src="{{ get_image_url(product.images.split(',')[0] if product.images else '') }}" alt="{{ product.name }}"
+            <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="post-product-card" aria-label="Shop {{ product.name }} alcohol-free perfume">
+                <img src="{{ get_image_url(product.images.split(',')[0] if product.images else '') }}" alt="{{ product.name }} alcohol-free perfume by Zuhraan"
                     width="600" height="600" loading="lazy">
                 <h3>{{ product.name }}</h3>
                 {% if variant and variant.price %}
@@ -134,7 +155,7 @@
                     <strong>&#8377;{{ "{:,.0f}".format(variant.price) }}</strong>
                 </p>
                 {% endif %}
-                <span class="post-product-btn">View Product</span>
+                <span class="post-product-btn">Shop {{ product.name }}</span>
             </a>
             {% endfor %}
         </div>

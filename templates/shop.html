@@ -5,13 +5,13 @@
 <!-- ...•...• SHOP BANNER ...•...• -->
 <section class="shop-banner">
     <div class="shop-banner-content">
-        <p class="shop-banner-eyebrow">Explore The Full Collection</p>
+        <p class="shop-banner-eyebrow">Ethanol-Free Perfume Collection</p>
         <h1 class="shop-banner-title">{% if search_query %}Results for "{{ search_query }}"{% else %}{{ seo.h1 or 'Our Fragrances' }}{% endif %}</h1>
         <p class="shop-banner-sub">
             {% if search_query %}
                 Found {{ pagination.total }} fragrance{{ 's' if pagination.total != 1 else '' }} matching your search.
             {% else %}
-                Discover over {{ pagination.total }} perfumes carefully selected for fragrance lovers.
+                Explore {{ pagination.total }} ethanol-free perfumes and fragrances crafted for India.
             {% endif %}
         </p>
 
@@ -95,9 +95,9 @@
         </aside>
 
         <!-- PRODUCTS + PAGINATION -->
-        <main class="shop-main">
+        <div class="shop-main">
             {% if not products %}
-            <div class="shop-empty">No fragrances found. <a href="{{ url_for('main.shop') }}">View all</a></div>
+            <div class="shop-empty">No fragrances found. <a href="{{ url_for('main.shop') }}">View all ethanol-free perfumes</a></div>
             {% else %}
             <div class="shop-products-grid">
                 {% for product in products %}
@@ -105,7 +105,7 @@
                 {% set isOnSale = first_variant and first_variant.original_price and (first_variant.original_price > first_variant.price) %}
                 {% set img_list = product.images.split(',') if product.images else [] %}
 
-                <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link">
+                <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link" aria-label="Shop {{ product.name }} ethanol-free perfume">
                     <div class="product-card">
                         {% if product.tag == 'new_arrival' %}
                         <span class="shop-tag-badge tag-new">New</span>
@@ -118,7 +118,7 @@
 
                         <div class="product-img-box">
                             <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}"
-                                 alt="{{ product.name }}" {% if loop.index > 4 %}loading="lazy"{% endif %}>
+                                 alt="{{ product.name }} ethanol-free perfume by Zuhraan" {% if loop.index == 1 %}fetchpriority="high"{% elif loop.index > 4 %}loading="lazy"{% endif %}>
                         </div>
                         <div class="product-card-body">
                             <h2 class="product-name">{{ product.name }}</h2>
@@ -128,7 +128,7 @@
                                     <span class="current-price">₹{{ "{:,.2f}".format(first_variant.price) }}</span>
                             </p>
                             {% endif %}
-                            <span class="btn-buy-now">Buy Now</span>
+                            <span class="btn-buy-now">Shop {{ product.name }}</span>
                         </div>
                     </div>
                 </a>
@@ -155,7 +155,7 @@
             </div>
             {% endif %}
             {% endif %}
-        </main>
+        </div>
     </div><!-- end shop-body -->
     {% if seo.intro %}
     <section class="shop-intro">

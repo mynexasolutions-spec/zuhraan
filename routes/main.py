@@ -1,5 +1,5 @@
 from flask import Blueprint, abort, current_app, jsonify, make_response, render_template, request, redirect, url_for, flash, session
-from models import db, Product, Category, ProductVariant, Review, User, Order, OrderItem, Setting, Coupon, OfferBanner, AboutPage, ContactMessage
+from models import db, BlogPost, Product, Category, ProductVariant, Review, User, Order, OrderItem, Setting, Coupon, OfferBanner, AboutPage, ContactMessage
 from flask_login import current_user, login_user, logout_user, login_required
 from werkzeug.security import generate_password_hash, check_password_hash
 import hashlib
@@ -419,23 +419,55 @@ def index():
     hero_products = Product.query.order_by(Product.created_at.desc()).limit(8).all()
     # Featured products for "Pick Your Favorite One" section
     favorite_products = Product.query.filter_by(tag='featured').limit(8).all()
-    # Homepage media
-    media_url = (Setting.query.filter_by(key='homepage_media_url').first() or Setting(value='')).value
-    media_type = (Setting.query.filter_by(key='homepage_media_type').first() or Setting(value='')).value
-    bottom_banner_url = (Setting.query.filter_by(key='bottom_banner_url').first() or Setting(value='')).value
-    hero_about_image_url = (Setting.query.filter_by(key='hero_about_image_url').first() or Setting(value='')).value
-    # About page data for home page About Us image - force fresh query from DB
-    db.session.expire_all()
-    about_page = db.session.query(AboutPage).populate_existing().first()
-    story_images_setting = Setting.query.filter_by(key='home_story_images').first()
+    # Batch homepage settings in a single query to minimise DB round-trips
+    home_setting_keys = (
+        'homepage_media_url',
+        'homepage_media_type',
+        'bottom_banner_url',
+        'hero_about_image_url',
+        'home_story_images',
+    )
+    home_settings = {
+        s.key: (s.value or '')
+        for s in Setting.query.filter(Setting.key.in_(home_setting_keys)).all()
+    }
+    media_url = home_settings.get('homepage_media_url', '')
+    media_type = home_settings.get('homepage_media_type', '')
+    bottom_banner_url = home_settings.get('bottom_banner_url', '')
+    hero_about_image_url = home_settings.get('hero_about_image_url', '')
+    about_page = db.session.query(AboutPage).first()
+    story_images_raw = home_settings.get('home_story_images', '')
     try:
-        story_images = json.loads(story_images_setting.value) if story_images_setting and story_images_setting.value else []
+        story_images = json.loads(story_images_raw) if story_images_raw else []
     except json.JSONDecodeError:
         story_images = []
     story_images = [image for image in story_images if isinstance(image, dict) and image.get('url')] if isinstance(story_images, list) else []
     reel_slots = get_homepage_reels(url_for('static', filename='videos/reel1.mp4'))
     reels = [reel for reel in reel_slots if reel is not None]
-    return render_template('index.html', best_sellers=best_sellers, categories=categories, offers=offers, hero_products=hero_products, favorite_products=favorite_products, media_url=media_url, media_type=media_type, bottom_banner_url=bottom_banner_url, hero_about_image_url=hero_about_image_url, about_page=about_page, story_images=story_images, reels=reels)
+    try:
+        from routes.blog import get_all_published_posts
+        journal_posts = get_all_published_posts()[:5]
+    except SQLAlchemyError:
+        db.session.rollback()
+        journal_posts = []
+    catalog_products = Product.query.order_by(Product.id.asc()).all()
+    return render_template(
+        'index.html',
+        best_sellers=best_sellers,
+        categories=categories,
+        offers=offers,
+        hero_products=hero_products,
+        favorite_products=favorite_products,
+        media_url=media_url,
+        media_type=media_type,
+        bottom_banner_url=bottom_banner_url,
+        hero_about_image_url=hero_about_image_url,
+        about_page=about_page,
+        story_images=story_images,
+        reels=reels,
+        journal_posts=journal_posts,
+        catalog_products=catalog_products,
+    )
 
 @main_bp.route('/privacy-policy')
 def privacy():
@@ -508,10 +540,28 @@ def contact():
 def product_detail(slug):
     product = Product.query.filter_by(slug=slug).first_or_404()
     related_products = (Product.query
-                       .filter(Product.category_id == product.category_id, 
-                               Product.id != product.id)
-                       .limit(4).all())
-    return render_template('product_detail.html', product=product, related_products=related_products)
+                        .filter(Product.category_id == product.category_id,
+                                Product.id != product.id)
+                        .limit(4).all())
+    if len(related_products) < 4:
+        excluded_ids = [product.id] + [item.id for item in related_products]
+        fallback_products = (Product.query
+                             .filter(~Product.id.in_(excluded_ids))
+                             .order_by(Product.best_seller_rank.asc().nullslast(), Product.id.asc())
+                             .limit(4 - len(related_products)).all())
+        related_products.extend(fallback_products)
+    try:
+        from routes.blog import get_all_published_posts
+        related_guides = get_all_published_posts()[:3]
+    except SQLAlchemyError:
+        db.session.rollback()
+        related_guides = []
+    return render_template(
+        'product_detail.html',
+        product=product,
+        related_products=related_products,
+        related_guides=related_guides,
+    )
 
 @main_bp.route('/product/<string:slug>/review', methods=['POST'])
 def submit_review(slug):

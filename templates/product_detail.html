@@ -1,7 +1,17 @@
 {% extends 'base.html' %}
 
+{% block head_preload %}
+{% set preload_imgs = (product.images.split(',') if product.images else []) | map('trim') | reject('equalto', '') | list %}
+{% if preload_imgs %}
+<link rel="preload" as="image" href="{{ get_image_url(preload_imgs[0]) }}" fetchpriority="high">
+{% endif %}
+{% endblock %}
 
 {% block content %}
+{% set slug_name_lower = ((product.slug or '') ~ ' ' ~ (product.name or ''))|lower %}
+{% set is_bakhoor = 'bakhoor' in slug_name_lower %}
+{% set is_attar = 'attar' in slug_name_lower %}
+{% set any_in_stock = (product.variants | selectattr('stock_quantity') | list | length) > 0 %}
 <section class="product-page">
     <div class="product-container">
         <!-- PRODUCT GALLERY -->
@@ -9,13 +19,13 @@
         {% set img_list = raw_img_list | map('trim') | reject('equalto', '') | list %}
         <div class="product-gallery{% if img_list|length > 1 %} product-gallery--with-thumbnails{% endif %}">
             <div class="main-image-display">
-                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product.name }}">
+                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product.name }}{% if not is_bakhoor %} ethanol-free perfume{% endif %} by Zuhraan" width="480" height="480" fetchpriority="high">
             </div>
             {% if img_list|length > 1 %}
             <div class="thumbnail-strip">
                 {% for img in img_list %}
                 <div class="thumb {% if loop.first %}thumb--active{% endif %}" onclick="updateMainImage('{{ get_image_url(img) }}', this)">
-                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }} view {{ loop.index }}">
+                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }}{% if not is_bakhoor %} ethanol-free perfume{% endif %} view {{ loop.index }}" width="72" height="72" loading="lazy">
                 </div>
                 {% endfor %}
             </div>
@@ -24,7 +34,18 @@
 
         <!-- PRODUCT INFO SIDE -->
         <div class="product-details">
-            <p class="product-cat-label">{{ product.category.name }}</p>
+            <div class="product-breadcrumb" aria-label="Breadcrumb">
+                <a href="{{ url_for('main.index') }}">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('main.shop') }}">Shop</a>
+                {% if product.category %}
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a>
+                {% endif %}
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ product.name }}</span>
+            </div>
+            <p class="product-cat-label">{{ product.category.name }}{% if not is_bakhoor %} &middot; Ethanol-Free{% endif %}</p>
             <h1 class="product-name-h1">{{ product.name }}</h1>
             
             <p class="product-short-desc">
@@ -79,18 +100,27 @@
                     <button type="submit" class="btn-add-to-cart" id="addBtn" {% if not product.variants or not product.variants[0].stock_quantity %}disabled{% endif %}>{% if product.variants and product.variants[0].stock_quantity %}Add to Bag{% else %}Sold Out{% endif %}</button>
                 </div>
             </form>
+            {% if not any_in_stock %}
+            <div class="product-oos-notice">
+                <strong>{{ product.name }}</strong> is currently out of stock. Explore similar in-stock fragrances below, browse our <a href="{{ url_for('main.shop') }}">full ethanol-free perfume collection</a>, or <a href="{{ url_for('main.contact') }}">contact Zuhraan</a> for restock updates.
+            </div>
+            {% endif %}
             {% endif %}
 
             <!-- PRODUCT ATTRIBUTES TABLE -->
-            {% set has_product_specs = (product.show_top_notes and product.top_notes) or
-                (product.show_middle_notes and product.middle_notes) or
-                (product.show_base_notes and product.base_notes) or
-                (product.show_longevity and product.longevity) or
-                (product.show_projection and product.projection) %}
-            {% if has_product_specs %}
             <div class="product-specs-tabular">
                 <h2 class="specs-title">Fragrance Notes &amp; Specs</h2>
                 <table class="specs-table">
+                    <tr>
+                        <th>Formulation</th>
+                        <td>{% if is_bakhoor %}Traditional Home Fragrance (Bakhoor){% elif is_attar %}Ethanol-Free Concentrated Perfume Oil{% else %}Ethanol-Free Perfume{% endif %}</td>
+                    </tr>
+                    {% if product.category %}
+                    <tr>
+                        <th>Collection</th>
+                        <td><a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}" class="home-seo-link">{{ product.category.name }}</a></td>
+                    </tr>
+                    {% endif %}
                     {% if product.show_top_notes and product.top_notes %}
                     <tr>
                         <th>Top Notes</th>
@@ -123,7 +153,6 @@
                     {% endif %}
                 </table>
             </div>
-            {% endif %}
         </div>
     </div>
 
@@ -132,6 +161,72 @@
         <h2 class="section-heading">Product Details</h2>
         <div class="description-content">
             {{ (product.full_description or "No detailed description available.") | clean_html | safe }}
+        </div>
+        <div class="product-guide-summary">
+            <h3>About {{ product.name }}{% if not is_bakhoor %} Ethanol-Free Perfume{% endif %}</h3>
+            <p>
+                {% if is_bakhoor %}
+                {{ product.name }} by Zuhraan brings traditional aromatic bakhoor into your home space. Gently warm a small piece on a charcoal or electric mabkhara burner to release its rich aroma.
+                {% else %}
+                {{ product.name }} is a premium ethanol-free {% if is_attar %}roll-on perfume oil{% else %}perfume{% endif %} from Zuhraan{% if product.category %}, part of our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a> collection{% endif %}{% if product.variants %} available in {% for v in product.variants %}{{ v.size }} (₹{{ "{:,.0f}".format(v.price) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
+                {% endif %}
+                {% if product.show_top_notes and product.top_notes %} It opens with <strong>{{ product.top_notes }}</strong>{% if product.show_middle_notes and product.middle_notes %}, transitions into heart notes of <strong>{{ product.middle_notes }}</strong>{% endif %}{% if product.show_base_notes and product.base_notes %}, and settles on a base of <strong>{{ product.base_notes }}</strong>{% endif %}.{% endif %}
+            </p>
+            {% if related_guides %}
+            <p>
+                New to fragrance notes or layering? Explore our <a href="{{ url_for('blog.index') }}">Fragrance Journal</a>:
+                {% for guide in related_guides %}
+                <a href="{{ url_for('blog.post', slug=guide.slug) }}">{{ guide.title }}</a>{% if not loop.last %} &middot; {% endif %}
+                {% endfor %}.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- VERIFIED SHIPPING, PAYMENT & RETURNS INFO -->
+    <div class="product-policies" aria-label="Shipping, payment and return policies">
+        <div class="product-policy-card">
+            <h3>Pan-India Delivery</h3>
+            <p>Orders are processed within 1–3 business days (excluding Sundays and public holidays) with estimated delivery across India in 3–7 business days and tracking shared on dispatch. See our <a href="{{ url_for('main.shipping') }}">Shipping &amp; Delivery Policy</a>.</p>
+        </div>
+        <div class="product-policy-card">
+            <h3>Prepaid &amp; COD Options</h3>
+            <p>Pay securely online in INR with free shipping across India on prepaid orders, or choose Cash on Delivery (COD) with a ₹100 COD charge.</p>
+        </div>
+        <div class="product-policy-card">
+            <h3>Returns &amp; Replacements</h3>
+            <p>Received a damaged, wrong, or missing item? Report it within 24–48 hours of delivery with photos or video via My Orders. Read our <a href="{{ url_for('main.cancellation') }}">Returns &amp; Refunds Policy</a>.</p>
+        </div>
+    </div>
+
+    <!-- PRODUCT-SPECIFIC FAQS -->
+    <div class="product-faq-section" aria-labelledby="product-faq-heading">
+        <h2 id="product-faq-heading" class="section-heading">Frequently Asked Questions About {{ product.name }}</h2>
+        <div class="home-seo-faq">
+            <details>
+                <summary>{% if is_bakhoor %}How do I use the Zuhraan {{ product.name }}?{% else %}Is {{ product.name }} an ethanol-free (alcohol-free) perfume?{% endif %}</summary>
+                <p>{% if is_bakhoor %}Place a small piece of Zuhraan Bakhoor on a charcoal or electric mabkhara burner in a well-ventilated room to enjoy its traditional warm fragrance.{% else %}Yes. {{ product.name }} is an ethanol-free, alcohol-free fragrance by Zuhraan, crafted for buyers in India who prefer a smoother opening without a sharp, spirit-heavy burst.{% endif %}</p>
+            </details>
+            {% if (product.show_top_notes and product.top_notes) or (product.show_middle_notes and product.middle_notes) or (product.show_base_notes and product.base_notes) %}
+            <details>
+                <summary>What are the fragrance notes of {{ product.name }}?</summary>
+                <p>
+                    {% if product.show_top_notes and product.top_notes %}Top notes: {{ product.top_notes }}. {% endif %}
+                    {% if product.show_middle_notes and product.middle_notes %}Heart notes: {{ product.middle_notes }}. {% endif %}
+                    {% if product.show_base_notes and product.base_notes %}Base notes: {{ product.base_notes }}.{% endif %}
+                </p>
+            </details>
+            {% endif %}
+            {% if product.variants %}
+            <details>
+                <summary>What size and price is {{ product.name }} available in?</summary>
+                <p>{{ product.name }} is listed in {% for v in product.variants %}{{ v.size }} at ₹{{ "{:,.2f}".format(v.price) }} ({% if v.stock_quantity and v.stock_quantity > 0 %}In Stock{% else %}Currently Sold Out{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}.</p>
+            </details>
+            {% endif %}
+            <details>
+                <summary>How fast does Zuhraan deliver {{ product.name }} in India?</summary>
+                <p>Orders are generally processed in 1–3 business days and delivered across India within 3–7 business days. Prepaid orders enjoy free shipping, and Cash on Delivery (₹100 COD charge) is available at checkout.</p>
+            </details>
         </div>
     </div>
 
@@ -146,7 +241,7 @@
             {% set raw_rel_images = rel.images.split(',') if rel.images else [] %}
             {% set rel_images = raw_rel_images | map('trim') | reject('equalto', '') | list %}
             {% set rel_img = rel_images[0] if rel_images else '' %}
-            <a href="{{ url_for('main.product_detail', slug=rel.slug) }}" class="product-card-link">
+            <a href="{{ url_for('main.product_detail', slug=rel.slug) }}" class="product-card-link" aria-label="Shop {{ rel.name }} ethanol-free perfume">
                 <div class="product-card">
                     {% if rel.tag == 'new_arrival' %}
                     <span class="shop-tag-badge tag-new">New</span>
@@ -158,7 +253,7 @@
                     {% endif %}
 
                     <div class="product-img-box">
-                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }}" loading="lazy">
+                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }} ethanol-free perfume by Zuhraan" loading="lazy">
                     </div>
                     <div class="product-card-body">
                         <h3 class="product-name">{{ rel.name }}</h3>
@@ -170,7 +265,7 @@
                                 <span class="current-price">₹{{ "{:,.2f}".format(rel_variant.price) }}</span>
                         </p>
                         {% endif %}
-                        <span class="btn-buy-now">Buy Now</span>
+                        <span class="btn-buy-now">Shop {{ rel.name }}</span>
                     </div>
                 </div>
             </a>

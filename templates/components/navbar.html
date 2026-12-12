@@ -30,7 +30,7 @@
             </label>
         </form>
 
-        <a href="{{ url_for('main.cart') }}" class="account-link" style="position: relative;">
+        <a href="{{ url_for('main.cart') }}" class="account-link" aria-label="Shopping bag" style="position: relative;">
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                 <line x1="3" y1="6" x2="21" y2="6" />
@@ -44,7 +44,7 @@
                 <circle cx="12" cy="7" r="4" />
             </svg>
         </a>
-        <button class="hamburger" id="nav-toggle">
+        <button type="button" class="hamburger" id="nav-toggle" aria-label="Open navigation menu">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M3 12h18M3 6h18M3 18h18" />
             </svg>
@@ -55,7 +55,7 @@
 <div class="mobile-menu" id="mobile-menu">
     <div class="mobile-menu-header">
         <div class="nav-logo" style="color: #fff;">Zuhraan</div>
-        <button class="close-menu" id="close-menu">
+        <button type="button" class="close-menu" id="close-menu" aria-label="Close navigation menu">
             <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M18 6L6 18M6 6l12 12" />
             </svg>

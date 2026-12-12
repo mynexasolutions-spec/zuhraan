@@ -3,16 +3,12 @@
 {% from 'components/blog_icons.html' import icon, category_icon %}
 
 {# Wording, images and links are edited under Admin > Blog > Page Settings. #}
-{% block title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
-{% block description %}{{ blog_page.list_seo_description }}{% endblock %}
-{% block og_title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
-{% block og_description %}{{ blog_page.list_seo_description }}{% endblock %}
-{% block twitter_title %}{{ blog_page.list_seo_title or 'Fragrance Journal - Zuhraan' }}{% endblock %}
-{% block twitter_description %}{{ blog_page.list_seo_description }}{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
-{% endblock %}
+{% block title %}{% if active_category or active_tag %}{{ seo.title }}{% else %}{{ blog_page.list_seo_title or seo.title }}{% endif %}{% endblock %}
+{% block description %}{% if active_category or active_tag %}{{ seo.description }}{% else %}{{ blog_page.list_seo_description or seo.description }}{% endif %}{% endblock %}
+{% block og_title %}{% if active_category or active_tag %}{{ seo.title }}{% else %}{{ blog_page.list_seo_title or seo.title }}{% endif %}{% endblock %}
+{% block og_description %}{% if active_category or active_tag %}{{ seo.description }}{% else %}{{ blog_page.list_seo_description or seo.description }}{% endif %}{% endblock %}
+{% block twitter_title %}{% if active_category or active_tag %}{{ seo.title }}{% else %}{{ blog_page.list_seo_title or seo.title }}{% endif %}{% endblock %}
+{% block twitter_description %}{% if active_category or active_tag %}{{ seo.description }}{% else %}{{ blog_page.list_seo_description or seo.description }}{% endif %}{% endblock %}
 
 {% block body_class %}blog-listing{% endblock %}
 
@@ -20,7 +16,7 @@
 <div class="blog-filters">
     <a href="{{ url_for('blog.index', _anchor='articles') }}" class="blog-pill {% if not active_category %}is-active{% endif %}">{{ icon('grid') }}All Articles</a>
     {% for name in categories %}
-    <a href="{{ url_for('blog.index', category=name, _anchor='articles') }}" class="blog-pill {% if active_category == name %}is-active{% endif %}">{{ category_icon(name) }}{{ name }}</a>
+    <a href="{{ url_for('blog.category', slug=blog_slugify(name), _anchor='articles') }}" class="blog-pill {% if active_category == name %}is-active{% endif %}">{{ category_icon(name) }}{{ name }}</a>
     {% endfor %}
 </div>
 {% endmacro %}
@@ -121,6 +117,26 @@
     {% if pagination is none %}
     <p class="blog-empty">Articles are unavailable right now. Please try again shortly.</p>
     {% else %}
+    {% if featured_post %}
+    <article class="blog-card blog-featured">
+        <a href="{{ url_for('blog.post', slug=featured_post.slug) }}" class="blog-card-media">
+            <img src="{{ blog_image(featured_post.cover_image, 960) }}" alt="{{ featured_post.cover_image_alt or featured_post.title }}"
+                width="960" height="640" loading="lazy" decoding="async">
+            <span class="blog-tag">{{ category_icon(featured_post.category) }}Featured &middot; {{ featured_post.category }}</span>
+        </a>
+        <div class="blog-card-body">
+            <div class="blog-card-meta">
+                <span>{{ icon('calendar') }}{{ (featured_post.published_at or featured_post.created_at).strftime('%d %B %Y') }}</span>
+                <span>{{ icon('clock') }}{{ blog_read_minutes(featured_post.content) }} min read</span>
+            </div>
+            <h2><a href="{{ url_for('blog.post', slug=featured_post.slug) }}">{{ featured_post.title }}</a></h2>
+            {% if featured_post.excerpt %}<p>{{ featured_post.excerpt }}</p>{% endif %}
+            <div class="blog-card-actions">
+                <a href="{{ url_for('blog.post', slug=featured_post.slug) }}" class="blog-read" aria-label="Read {{ featured_post.title }}">Read Full Guide</a>
+            </div>
+        </div>
+    </article>
+    {% endif %}
     <div class="blog-grid">
         {% for post in pagination.items %}
         {{ blog_card(post) }}

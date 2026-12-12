@@ -16,7 +16,7 @@
         <{{ heading }}><a href="{{ post_url }}">{{ post.title }}</a></{{ heading }}>
         {% if post.excerpt %}<p>{{ post.excerpt }}</p>{% endif %}
         <div class="blog-card-actions">
-            <a href="{{ post_url }}" class="blog-read">Read Article</a>
+            <a href="{{ post_url }}" class="blog-read" aria-label="Read {{ post.title }}">Read Article</a>
             {# Saved in the visitor's own browser; see the script in main/blog.html. #}
             <button type="button" class="blog-save" data-save="{{ post.id }}" aria-pressed="false"
                 aria-label="Bookmark {{ post.title }}" title="Bookmark">{{ icon('bookmark') }}</button>

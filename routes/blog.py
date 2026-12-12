@@ -2,19 +2,23 @@
 
 import math
 import re
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from email.utils import format_datetime
 from html import unescape
+from xml.sax.saxutils import escape
 
 import bleach
 import cloudinary
 import cloudinary.uploader
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for
 from sqlalchemy import case, false
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from werkzeug.datastructures import FileStorage
 
 from about_cms import MAX_IMAGE_MB, delete_asset_from_cloudinary, validate_image
+from blog_posts_data import get_static_posts
 from blog_settings import (
     DEFAULTS as DEFAULT_PAGE_SETTINGS,
     IMAGE_FIELDS,
@@ -36,7 +40,7 @@ BLOG_CATEGORIES = (
     'Zuhraan News',
 )
 BLOG_IMAGE_FOLDER = 'zuhraan/blog'
-POSTS_PER_PAGE = 9
+POSTS_PER_PAGE = 12
 RELATED_POSTS = 6
 RELATED_PRODUCTS = 4
 CATEGORY_LIMIT = 60
@@ -64,6 +68,7 @@ TEXT_LIMITS = {
 ALLOWED_TAGS = [
     'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'a', 'blockquote',
     'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'img',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td',
 ]
 
 
@@ -83,7 +88,7 @@ def _allow_image_attribute(tag: str, name: str, value: str) -> bool:
 
 
 ALLOWED_ATTRIBUTES = {
-    'a': ['href', 'title'],
+    'a': ['href', 'title', 'rel', 'target'],
     'li': ['data-list'],
     'img': _allow_image_attribute,
     'h2': ['id'],
@@ -110,6 +115,11 @@ def sanitize_content(html: str) -> str:
 
 def _plain_text(html: str) -> str:
     return unescape(re.sub(r'<[^>]*>', ' ', html or '')).strip()
+
+
+@blog_bp.app_template_global()
+def blog_slugify(value: str | None) -> str:
+    return slugify(value or '')
 
 
 @blog_bp.app_template_global()
@@ -160,25 +170,84 @@ def _post_ids(value: str | None) -> list[int]:
     return [int(part) for part in (value or '').split(',') if part.isdigit()]
 
 
+@dataclass
+class SimplePagination:
+    """Pagination view compatible with SQLAlchemy's Pagination interface."""
+
+    items: list
+    page: int
+    per_page: int
+    total: int
+
+    @property
+    def pages(self) -> int:
+        return max(1, math.ceil(self.total / self.per_page)) if self.total else 0
+
+    @property
+    def has_prev(self) -> bool:
+        return self.page > 1
+
+    @property
+    def has_next(self) -> bool:
+        return self.page < self.pages
+
+    @property
+    def prev_num(self) -> int:
+        return self.page - 1
+
+    @property
+    def next_num(self) -> int:
+        return self.page + 1
+
+
+def _paginate_list(items: list, page: int, per_page: int = POSTS_PER_PAGE) -> SimplePagination:
+    total = len(items)
+    start = (page - 1) * per_page
+    return SimplePagination(items=items[start:start + per_page], page=page, per_page=per_page, total=total)
+
+
+def _include_static_posts() -> bool:
+    if current_app.config.get('TESTING'):
+        return bool(current_app.config.get('INCLUDE_STATIC_BLOG_IN_TESTS'))
+    return True
+
+
+def _post_sort_key(item):
+    stamp = item.published_at or item.created_at or datetime(2000, 1, 1)
+    return (stamp, item.id)
+
+
+def get_all_published_posts() -> list:
+    """Return DB published posts merged with file-backed posts (DB overrides same slug)."""
+    db_posts = _published_posts().order_by(BlogPost.published_at.desc(), BlogPost.id.desc()).all()
+    if not _include_static_posts():
+        return db_posts
+    seen_slugs = {post.slug for post in db_posts}
+    merged = list(db_posts) + [post for post in get_static_posts() if post.slug not in seen_slugs]
+    merged.sort(key=_post_sort_key, reverse=True)
+    return merged
+
+
 # --- Public pages ---
 
 def _published_posts():
     return BlogPost.query.filter(BlogPost.status == 'published')
 
 
-def _related_posts(entry: BlogPost) -> list[BlogPost]:
+def _related_posts(entry) -> list:
     """The editor's picks, or the newest posts with the same category first."""
-    others = _published_posts().filter(BlogPost.id != entry.id)
-    chosen = _post_ids(entry.related_ids)
+    all_posts = [item for item in get_all_published_posts() if item.slug != entry.slug]
+    chosen = _post_ids(getattr(entry, 'related_ids', None))
     if chosen:
-        found = {item.id: item for item in others.filter(BlogPost.id.in_(chosen)).all()}
+        found = {item.id: item for item in all_posts if item.id in chosen}
         picked = [found[post_id] for post_id in chosen if post_id in found]
         if picked:
             return picked
-    ordering = [BlogPost.published_at.desc(), BlogPost.id.desc()]
     if entry.category:
-        ordering.insert(0, case((BlogPost.category == entry.category, 0), else_=1))
-    return others.order_by(*ordering).limit(RELATED_POSTS).all()
+        same_cat = [item for item in all_posts if item.category == entry.category]
+        other_cat = [item for item in all_posts if item.category != entry.category]
+        return (same_cat + other_cat)[:RELATED_POSTS]
+    return all_posts[:RELATED_POSTS]
 
 
 def _products_key(post_id: int) -> str:
@@ -256,28 +325,29 @@ def index():
     category = request.args.get('category', '')
     page = max(request.args.get('page', 1, type=int), 1)
     try:
-        used = {
-            row[0] for row in
-            _published_posts().with_entities(BlogPost.category).distinct().all()
-        }
+        all_posts = get_all_published_posts()
+        used = {item.category for item in all_posts if item.category}
         if category not in used and category not in BLOG_CATEGORIES:
             category = ''
-        query = _published_posts()
-        if category:
-            query = query.filter(BlogPost.category == category)
-        pagination = query.order_by(
-            BlogPost.published_at.desc(), BlogPost.id.desc(),
-        ).paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+        filtered = [item for item in all_posts if not category or item.category == category]
+        featured_post = None
+        grid_posts = filtered
+        if not category and page == 1 and len(filtered) > 1:
+            featured_post = next((item for item in filtered if getattr(item, 'featured', False)), None)
+            if featured_post is not None:
+                grid_posts = [item for item in filtered if item.slug != featured_post.slug]
+        pagination = _paginate_list(grid_posts, page=page, per_page=POSTS_PER_PAGE)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception('Blog listing could not be loaded.')
         return render_template(
             'main/blog.html', pagination=None, categories=[], active_category='',
-            blog_page=dict(DEFAULT_PAGE_SETTINGS),
+            featured_post=None, blog_page=dict(DEFAULT_PAGE_SETTINGS),
         ), 503
     return render_template(
         'main/blog.html',
         pagination=pagination,
+        featured_post=featured_post,
         categories=_ordered_categories(used),
         active_category=category,
         blog_page=_page_settings(),
@@ -316,15 +386,13 @@ def _build_toc(html: str) -> tuple[str, list[dict[str, str]]]:
 def category(slug):
     page = max(request.args.get('page', 1, type=int), 1)
     try:
-        all_cats = _ordered_categories({
-            row[0] for row in _published_posts().with_entities(BlogPost.category).distinct().all()
-        })
+        all_posts = get_all_published_posts()
+        all_cats = _ordered_categories({item.category for item in all_posts if item.category})
         matched = next((name for name in all_cats if slugify(name) == slug), '')
         if not matched:
             abort(404)
-        pagination = _published_posts().filter(BlogPost.category == matched).order_by(
-            BlogPost.published_at.desc(), BlogPost.id.desc(),
-        ).paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+        filtered = [item for item in all_posts if item.category == matched]
+        pagination = _paginate_list(filtered, page=page, per_page=POSTS_PER_PAGE)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception('Blog category listing could not be loaded.')
@@ -332,6 +400,7 @@ def category(slug):
     return render_template(
         'main/blog.html',
         pagination=pagination,
+        featured_post=None,
         categories=all_cats,
         active_category=matched,
         blog_page=_page_settings(),
@@ -342,26 +411,20 @@ def category(slug):
 def tag(slug):
     page = max(request.args.get('page', 1, type=int), 1)
     try:
-        all_cats = _ordered_categories({
-            row[0] for row in _published_posts().with_entities(BlogPost.category).distinct().all()
-        })
-        posts_with_tags = _published_posts().filter(BlogPost.tags.isnot(None)).order_by(
-            BlogPost.published_at.desc(), BlogPost.id.desc(),
-        ).all()
-        matched_ids = []
+        all_posts = get_all_published_posts()
+        all_cats = _ordered_categories({item.category for item in all_posts if item.category})
+        matched_posts = []
         active_tag = ''
-        for item in posts_with_tags:
+        for item in all_posts:
             for part in (item.tags or '').split(','):
                 clean = part.strip()
                 if clean and slugify(clean) == slug:
-                    matched_ids.append(item.id)
+                    matched_posts.append(item)
                     active_tag = active_tag or clean
                     break
-        if not matched_ids:
+        if not matched_posts:
             abort(404)
-        pagination = _published_posts().filter(BlogPost.id.in_(matched_ids)).order_by(
-            BlogPost.published_at.desc(), BlogPost.id.desc(),
-        ).paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+        pagination = _paginate_list(matched_posts, page=page, per_page=POSTS_PER_PAGE)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception('Blog tag listing could not be loaded.')
@@ -369,6 +432,7 @@ def tag(slug):
     return render_template(
         'main/blog.html',
         pagination=pagination,
+        featured_post=None,
         categories=all_cats,
         active_category='',
         active_tag=active_tag,
@@ -376,10 +440,54 @@ def tag(slug):
     )
 
 
+@blog_bp.get('/rss.xml')
+def rss_feed():
+    """Serve an RSS 2.0 feed of published Fragrance Journal posts."""
+    base = current_app.config.get('SITE_URL', 'https://zuhraanofficial.com').rstrip('/')
+    try:
+        posts = get_all_published_posts()[:20]
+    except SQLAlchemyError:
+        db.session.rollback()
+        posts = list(get_static_posts())[:20]
+
+    items_xml = []
+    for item in posts:
+        link = f'{base}/blog/{item.slug}'
+        pub = item.published_at or item.created_at or datetime(2026, 12, 10, tzinfo=timezone.utc)
+        if pub.tzinfo is None:
+            pub = pub.replace(tzinfo=timezone.utc)
+        desc = item.seo_description or item.excerpt or _plain_text(item.content)[:200]
+        items_xml.append(
+            '    <item>\n'
+            f'      <title>{escape(item.title)}</title>\n'
+            f'      <link>{escape(link)}</link>\n'
+            f'      <guid isPermaLink="true">{escape(link)}</guid>\n'
+            f'      <description>{escape(desc)}</description>\n'
+            f'      <pubDate>{format_datetime(pub)}</pubDate>\n'
+            + (f'      <category>{escape(item.category)}</category>\n' if item.category else '')
+            + '    </item>'
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        '  <channel>\n'
+        '    <title>Zuhraan Fragrance Journal</title>\n'
+        f'    <link>{escape(base + "/blog")}</link>\n'
+        '    <description>Guides on alcohol-free perfumes, oud, fragrance notes and gifting in India by Zuhraan.</description>\n'
+        '    <language>en-IN</language>\n'
+        f'    <atom:link href="{escape(base + "/blog/rss.xml")}" rel="self" type="application/rss+xml" />\n'
+        + '\n'.join(items_xml)
+        + '\n  </channel>\n</rss>\n'
+    )
+    return Response(xml, mimetype='application/rss+xml; charset=utf-8')
+
+
 @blog_bp.get('/<slug>')
 def post(slug):
     try:
         entry = _published_posts().filter(BlogPost.slug == slug).first()
+        if entry is None and _include_static_posts():
+            entry = next((item for item in get_static_posts() if item.slug == slug), None)
         related = _related_posts(entry) if entry else []
     except SQLAlchemyError:
         db.session.rollback()
