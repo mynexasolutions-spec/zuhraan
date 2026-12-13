@@ -168,15 +168,15 @@ DRAFT_POSTS = [
 """,
     },
     {
-        'title': 'How to Make Your Perfume Last Longer (10 Practical Tips)',
+        'title': 'Long Lasting Perfume Tips: How to Make Your Perfume Last Longer',
         'slug': 'how-to-make-perfume-last-longer',
         'category': 'Perfume Care',
-        'focus_keyword': 'how to make perfume last longer in Indian summer',
-        'tags': 'perfume tips, longevity, perfume care, pulse points, India',
-        'seo_title': 'How to Make Your Perfume Last Longer: 10 Tips for India',
+        'focus_keyword': 'long lasting perfume for men',
+        'tags': 'long lasting perfume, long lasting perfume for men, perfume tips, pulse points, India',
+        'seo_title': 'Long Lasting Perfume Tips: Make Scent Last Longer | Zuhraan',
         'seo_description': (
-            'Learn 10 practical ways to make your perfume last longer in Indian heat: '
-            'moisturising skin, pulse points, fabric misting, and proper bottle storage.'
+            'Practical long lasting perfume tips for men and women in Indian weather: '
+            'moisturised skin, pulse points, layering and proper bottle storage.'
         ),
         'excerpt': (
             'Heat and humidity can cut fragrance life short. Follow these 10 simple '

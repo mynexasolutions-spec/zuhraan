@@ -93,8 +93,8 @@ def default_content(about: AboutPage | None) -> dict[str, Any]:
             "description": about.story_content if about and about.story_content else "",
             "pillars": [
                 {"icon": "✦", "label": "Inspired by\nreal moments"},
-                {"icon": "✿", "label": "Premium\ningredients"},
-                {"icon": "◷", "label": "Long-lasting\nformulas"},
+                {"icon": "✿", "label": "Refined\ningredients"},
+                {"icon": "◷", "label": "Ethanol-free\nformulas"},
                 {"icon": "⌁", "label": "Fragrance\nfor every mood"},
             ],
         },

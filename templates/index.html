@@ -83,10 +83,10 @@
                     {% set hero_img_list = hero_products[0].images.split(',') if hero_products[0].images else [] %}
                     <img id="heroProductImg"
                         src="{% if hero_img_list %}{{ get_image_url(hero_img_list[0]) }}{% else %}{{ url_for('static', filename='images/banner/zuhran_3.jpg') }}{% endif %}"
-                        alt="{{ hero_products[0].name }} ethanol-free perfume by Zuhraan" width="320" height="290">
+                        alt="{{ hero_products[0].name }} ethanol-free perfume bottle by Zuhraan" title="{{ hero_products[0].name }} ethanol-free perfume" width="320" height="290">
                     {% else %}
                     <img id="heroProductImg" src="{{ url_for('static', filename='images/banner/zuhran_3.jpg') }}"
-                        alt="Zuhraan signature ethanol-free perfume" width="320" height="290">
+                        alt="Zuhraan ethanol-free perfume bottle" title="Zuhraan ethanol-free perfume" width="320" height="290">
                     {% endif %}
                 </div>
             </div>
@@ -110,7 +110,7 @@
         "name": {{ p.name|tojson }},
         "slug": {{ p.slug|tojson }},
         "img": {{ (get_image_url(p.images.split(',')[0]) if p.images else url_for('static', filename='images/banner/zuhran_3.jpg'))|tojson }},
-        "desc": {{ ("Discover the beautiful scent of " ~ p.name ~ " — a signature creation from Zuhraan.")|tojson }}
+        "desc": {{ ("Discover the scent of " ~ p.name ~ " — an ethanol-free fragrance from Zuhraan.")|tojson }}
     }{% if not loop.last %},{% endif %}
     {% endfor %}
 ]
@@ -172,11 +172,11 @@
                 yet.</div>
             {% else %}
             {% for cat in categories %}
-            <a href="{{ url_for('main.category_page', slug=cat.slug) if cat.slug else url_for('main.shop', cat=cat.id) }}" class="category-card" aria-label="Explore Zuhraan {{ cat.name }} ethanol-free perfumes">
-                <img src="{{ get_image_url(cat.image) }}" alt="{{ cat.name }} ethanol-free perfumes by Zuhraan" loading="lazy">
+            <a href="{{ url_for('main.category_page', slug=cat.slug) if cat.slug else url_for('main.shop', cat=cat.id) }}" class="category-card" aria-label="Explore {{ cat.name }} ethanol-free perfumes by Zuhraan">
+                <img src="{{ get_image_url(cat.image) }}" alt="{{ cat.name }} ethanol-free perfumes by Zuhraan" title="{{ cat.name }}" loading="lazy">
                 <div class="cat-overlay"></div>
                 <div class="cat-content">
-                    <h3 class="cat-title">{{ cat.name }}</h3>
+                    <p class="cat-title">{{ cat.name }}</p>
                     <div class="cat-bottom">
                         <div class="cat-shop">
                             <span class="btn-pill-white">Explore</span>
@@ -311,10 +311,10 @@
                     <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link" aria-label="Shop {{ product.name }} ethanol-free perfume">
                         <div class="product-card">
                             <div class="product-img-box">
-                                <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}" alt="{{ product.name }} ethanol-free perfume by Zuhraan" loading="lazy">
+                                <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}" alt="{{ product.name }} ethanol-free perfume bottle by Zuhraan" title="{{ product.name }} ethanol-free perfume" loading="lazy">
                             </div>
                             <div class="product-card-body">
-                                <h3 class="product-name">{{ product.name }}</h3>
+                                <p class="product-name">{{ product.name }}</p>
                                 {% if first_variant %}
                                 <p class="price">
                                     {% if first_variant.original_price and first_variant.original_price > first_variant.price %}
@@ -338,14 +338,14 @@
 <!-- BEST SELLER SECTION -->
 <div class="section-bg-white">
     <section class="bestseller-section">
-        <h2 class="section-title text-center">Our Best Sellers</h2>
+        <h2 class="section-title text-center">Popular Zuhraan Perfumes</h2>
       
 
         <div class="bestseller-grid">
             {% if not best_sellers %}
             <div class="no-products"
                 style="grid-column: span 4; text-align: center; padding: 40px; color: var(--muted);">Updating our
-                top-tier collection soon...</div>
+                featured collection soon...</div>
             {% endif %}
 
             {% for product in best_sellers %}
@@ -355,10 +355,10 @@
             <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link" aria-label="Shop {{ product.name }} ethanol-free perfume">
                 <div class="product-card">
                     <span class="bs-rank-badge">
-                        {% if loop.index == 1 %}#1 Best Seller
-                        {% elif loop.index == 2 %}#2 Top Rated
-                        {% elif loop.index == 3 %}#3 Trending
-                        {% else %}#4 Most Gifted{% endif %}
+                        {% if loop.index == 1 %}Featured Pick
+                        {% elif loop.index == 2 %}Popular Choice
+                        {% elif loop.index == 3 %}Evening Style
+                        {% else %}Gift Idea{% endif %}
                     </span>
                     {% if isOnSale %}
                     <span class="bs-rank-badge sale-tag"
@@ -367,10 +367,10 @@
                     <div class="product-img-box">
                         {% set img_list = product.images.split(',') if product.images else [] %}
                         <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}"
-                            alt="{{ product.name }} ethanol-free perfume by Zuhraan" loading="lazy">
+                            alt="{{ product.name }} ethanol-free perfume bottle by Zuhraan" title="{{ product.name }} ethanol-free perfume" loading="lazy">
                     </div>
                     <div class="product-card-body">
-                        <h3 class="product-name">{{ product.name }}</h3>
+                        <p class="product-name">{{ product.name }}</p>
                         {% if first_variant %}
                         <p class="price">
                             {% if isOnSale %}<span class="old-price"
@@ -391,7 +391,7 @@
 <!-- REELS SECTION -->
 <section class="reels-section" aria-labelledby="reels-heading">
     <div class="reels-heading-wrap">
-        <h2 id="reels-heading" class="reels-heading">Step into the world of zuhraan</h2>
+        <h2 id="reels-heading" class="reels-heading">Inside the World of Zuhraan</h2>
         <p class="reels-description">
             Where perfumes leaves a legacy
         </p>
@@ -434,7 +434,7 @@
 {% if bottom_banner_url %}
 <section class="bottom-banner-section">
     <div class="bottom-banner-wrap">
-        <img src="{{ optimise_image(bottom_banner_url) }}" alt="Zuhraan luxury ethanol-free perfumes in India" class="bottom-banner-img" loading="lazy">
+        <img src="{{ optimise_image(bottom_banner_url) }}" alt="Zuhraan ethanol-free perfumes in India" title="Zuhraan Perfumes" class="bottom-banner-img" loading="lazy">
     </div>
 </section>
 {% endif %}
@@ -444,9 +444,9 @@
     <section class="home-seo-section" aria-labelledby="about-zuhraan-heading">
         <div class="home-seo-header">
             <p class="home-seo-eyebrow">Ethanol-Free Perfumery in India</p>
-            <h2 id="about-zuhraan-heading" class="section-title">About Zuhraan — Premium Ethanol-Free Perfumes Online in India</h2>
+            <h2 id="about-zuhraan-heading" class="section-title">About Zuhraan — Premium Perfumes in India Online</h2>
             <p class="home-seo-lead">
-                Zuhraan is an Indian fragrance house that creates premium ethanol-free perfumes for people who love modern style as much as traditional scent culture. Looking for a rich oud perfume for festive evenings, a warm Arabic-inspired blend, or a fresh fragrance for everyday wear? Our catalogue offers layered compositions, clear INR pricing and delivery across India. Read the story behind the brand on our <a href="{{ url_for('main.about') }}" class="home-seo-link">About Zuhraan page</a>, or <a href="{{ url_for('main.shop') }}" class="home-seo-link">browse all ethanol-free perfumes</a>.
+                Zuhraan Official makes it simple to buy perfume online India with ethanol-free fragrances crafted for modern style and traditional scent culture. Whether you are comparing options for the best perfume for men, exploring a perfume for women, choosing a shared unisex perfume India bottle, or searching for a luxury perfume online in our Premium Collection, every listing shows verified notes and clear INR pricing. Read our story on the <a href="{{ url_for('main.about') }}" class="home-seo-link">About Zuhraan page</a>, or <a href="{{ url_for('main.shop') }}" class="home-seo-link">browse all ethanol-free perfumes</a> to find the best smelling perfume for your taste.
             </p>
         </div>
 
@@ -508,23 +508,23 @@
         {% endif %}
 
         <div class="home-seo-header" style="margin-top: 56px; margin-bottom: 24px;">
-            <p class="home-seo-eyebrow">Scent Selection Guide</p>
-            <h2 class="section-title">How to Choose Your Ethanol-Free Fragrance</h2>
-            <p class="home-seo-lead">Start with the scent family and the occasion you dress for most often. Every Zuhraan product page lists verified top, heart and base notes, so you can see how the fragrance unfolds before you buy.</p>
+            <p class="home-seo-eyebrow">Oud Perfume India &amp; Scent Guide</p>
+            <h2 class="section-title">Best Oud Perfume for Men: How to Choose Your Ethanol-Free Fragrance</h2>
+            <p class="home-seo-lead">Choosing the best oud perfume or the best oud perfume in India depends on the notes you enjoy most. Start with the scent family and occasion, then check the verified notes on each Zuhraan product page before you order.</p>
         </div>
 
         <div class="home-seo-grid">
             <article class="home-seo-card">
-                <h3>Oud, Saffron and Woody Arabic Perfumes</h3>
-                <p>Prefer bold, regal or smoky woods? Try <a href="{{ url_for('main.product_detail', slug='oud-legacy') }}" class="home-seo-link">Oud Legacy</a> (oud, pink pepper, sandalwood), <a href="{{ url_for('main.product_detail', slug='tabbuk') }}" class="home-seo-link">Tabbuk</a> (rose, saffron, agarwood) or <a href="{{ url_for('main.product_detail', slug='white-oud') }}" class="home-seo-link">White Oud</a> (bergamot, peach, white musk, sandalwood). These are a good fit for men and for oud lovers in general.</p>
+                <h3>Oud Perfume India &amp; Woody Arabic Scents</h3>
+                <p>Exploring oud perfume India options or comparing the best oud perfume for men and best oud perfume for women? Try <a href="{{ url_for('main.product_detail', slug='oud-legacy') }}" class="home-seo-link">Shop Oud Legacy ethanol-free perfume</a> (oud, pink pepper, sandalwood), <a href="{{ url_for('main.product_detail', slug='tabbuk') }}" class="home-seo-link">Shop Tabbuk ethanol-free perfume</a> (rose, saffron, agarwood) or <a href="{{ url_for('main.product_detail', slug='white-oud') }}" class="home-seo-link">Shop White Oud ethanol-free perfume</a> (bergamot, peach, white musk, sandalwood). All three are suited for men and anyone who enjoys Zuhraan oud.</p>
             </article>
             <article class="home-seo-card">
                 <h3>Sweet, Spicy and Gourmand Scents</h3>
-                <p>Love warm, dessert-inspired notes? Try <a href="{{ url_for('main.product_detail', slug='sabeen') }}" class="home-seo-link">Sabeen</a> (rose, vanilla, date, caramel, oud), <a href="{{ url_for('main.product_detail', slug='vortex') }}" class="home-seo-link">Vortex</a> (cardamom, toffee, caramel, amberwood) or <a href="{{ url_for('main.product_detail', slug='zohris') }}" class="home-seo-link">Zohris</a> (choco musk, berry, jasmine, patchouli).</p>
+                <p>Love warm, dessert-inspired notes? Explore <a href="{{ url_for('main.product_detail', slug='sabeen') }}" class="home-seo-link">Shop Sabeen ethanol-free perfume</a> (rose, vanilla, date, caramel, oud), <a href="{{ url_for('main.product_detail', slug='vortex') }}" class="home-seo-link">Shop Vortex ethanol-free perfume</a> (cardamom, toffee, caramel, amberwood) or <a href="{{ url_for('main.product_detail', slug='zohris') }}" class="home-seo-link">Shop Zohris ethanol-free perfume</a> (choco musk, berry, jasmine, patchouli).</p>
             </article>
             <article class="home-seo-card">
-                <h3>Fresh, Floral and Statement Signatures</h3>
-                <p>Want a crisp daytime scent or a luxury gift? Choose <a href="{{ url_for('main.product_detail', slug='ruh-al-noor') }}" class="home-seo-link">Ruh Al Noor</a> (bergamot, lemon, fruity, musk, vanilla) or our 100 ml flagship <a href="{{ url_for('main.product_detail', slug='husqot') }}" class="home-seo-link">Husqot</a> (pink pepper, rose, jasmine, oud, vanilla).</p>
+                <h3>Fresh, Floral and Premium Collection Signatures</h3>
+                <p>Want a crisp daytime scent or a luxury perfume online for gifting? Choose <a href="{{ url_for('main.product_detail', slug='ruh-al-noor') }}" class="home-seo-link">Shop Ruh Al Noor ethanol-free perfume</a> (bergamot, lemon, fruity, musk, vanilla) or our 100 ml Premium Collection signature <a href="{{ url_for('main.product_detail', slug='husqot') }}" class="home-seo-link">Shop Husqot ethanol-free perfume</a> (pink pepper, rose, jasmine, oud, vanilla).</p>
             </article>
         </div>
 
@@ -551,24 +551,36 @@
         </div>
         <div class="home-seo-faq">
             <details>
-                <summary>Are Zuhraan perfumes ethanol-free (alcohol-free)?</summary>
-                <p>Yes. Zuhraan creates premium ethanol-free, alcohol-free perfumes for buyers in India who prefer non-alcoholic fragrances across woody oud, Arabic, floral, fresh and gourmand profiles.</p>
+                <summary>What is the best perfume for men?</summary>
+                <p>There is no single best perfume for men because fragrance is personal and depends on the notes and occasions you prefer. If you enjoy woody-spicy depth, explore <a href="{{ url_for('main.product_detail', slug='oud-legacy') }}" class="home-seo-link">Oud Legacy</a> (oud, pink pepper, sandalwood); for saffron and agarwood, try <a href="{{ url_for('main.product_detail', slug='tabbuk') }}" class="home-seo-link">Tabbuk</a> (rose, saffron, agarwood); or for a lighter everyday blend, try <a href="{{ url_for('main.product_detail', slug='white-oud') }}" class="home-seo-link">White Oud</a> (bergamot, peach, white musk, sandalwood).</p>
             </details>
             <details>
-                <summary>Which ethanol-free oud or Arabic perfumes are popular for men and gifting?</summary>
-                <p>Among our best sellers, Oud Legacy (Extrait De Parfum with oud, pink pepper, jasmine and sandalwood), Tabbuk (rose, saffron, cedarwood and agarwood), Vortex (cardamom, caramel and amberwood), and our 100 ml Premium Collection signature Husqot are popular picks for men and festive gifting.</p>
+                <summary>What is the best oud perfume for men, and which is the best oud perfume in India?</summary>
+                <p>The best oud perfume for men — or the best oud perfume in India overall — comes down to your taste in woody blends. Oud Legacy pairs oud, pink pepper and sandalwood; Tabbuk blends rose, saffron and agarwood; and White Oud softens the woody base with bergamot, peach, white musk and sandalwood.</p>
             </details>
             <details>
-                <summary>How long does delivery take across India, and is Cash on Delivery available?</summary>
-                <p>Orders are typically processed within 1–3 business days (excluding Sundays and public holidays) and delivered across India in 3–7 business days with shipment tracking. Prepaid orders receive free shipping across India, and Cash on Delivery (COD) is available with a ₹100 COD charge. Read our full <a href="{{ url_for('main.shipping') }}" class="home-seo-link">Shipping &amp; Delivery Policy</a>.</p>
+                <summary>What is the best oud perfume for women?</summary>
+                <p>Scent has no gender, and oud suits anyone who enjoys warm, resinous depth. If you like sweet gourmand notes with oud, explore <a href="{{ url_for('main.product_detail', slug='sabeen') }}" class="home-seo-link">Sabeen</a> (rose, vanilla, date, caramel, oud); if you prefer a brighter, non-woody option, try <a href="{{ url_for('main.product_detail', slug='ruh-al-noor') }}" class="home-seo-link">Ruh Al Noor</a> (bergamot, lemon, fruity, musk, vanilla).</p>
             </details>
             <details>
-                <summary>What is Zuhraan's return and replacement policy?</summary>
-                <p>If an order arrives damaged, incorrect, or with a missing item, you can request a return or replacement within 24–48 hours of delivery with clear photos or video through My Orders. See full details on our <a href="{{ url_for('main.cancellation') }}" class="home-seo-link">Returns, Cancellation &amp; Refunds page</a>.</p>
+                <summary>Long lasting perfume for men: what should I look for, and what is the best long lasting perfume for men?</summary>
+                <p>When shopping for a long lasting perfume for men — or comparing options for the best long lasting perfume for men and the most long lasting perfume for men — look at the note family and application habits rather than marketing claims. Deeper base notes such as oud, sandalwood, amberwood or vanilla naturally evaporate slower than light citrus, and applying on clean, moisturised pulse points without rubbing helps any scent settle better.</p>
             </details>
             <details>
-                <summary>Can I get help choosing a perfume or ordering wedding and corporate gifts?</summary>
-                <p>Yes! Visit our <a href="{{ url_for('main.contact') }}" class="home-seo-link">Contact Zuhraan page</a> and select Scent Advice or Gifts &amp; Custom to get tailored recommendations from our team.</p>
+                <summary>How can I make any perfume last longer?</summary>
+                <p>For a more reliable long lasting perfume routine, apply after bathing onto lightly moisturised skin, focus on warm pulse points (wrists, sides of the neck, inner elbows), avoid rubbing your wrists together, consider layering matching scent families, and store bottles away from direct heat and sunlight.</p>
+            </details>
+            <details>
+                <summary>How do I find the best smelling perfume for me?</summary>
+                <p>Finding the best smelling perfume starts with the scent family you naturally reach for: woody oud (Oud Legacy, Tabbuk, White Oud), sweet gourmand (Sabeen, Vortex, Zohris), fresh citrus-fruity (Ruh Al Noor), or floral-woody (Husqot). Always read the verified top, heart and base notes on each product page before choosing.</p>
+            </details>
+            <details>
+                <summary>Are Zuhraan perfumes ethanol-free?</summary>
+                <p>Yes. Zuhraan crafts ethanol-free perfumes for shoppers in India across woody oud, spicy, floral, fresh and gourmand profiles, giving a smooth opening without a sharp spirit burst.</p>
+            </details>
+            <details>
+                <summary>Do you deliver across India?</summary>
+                <p>Yes, we deliver across India in INR. Orders are typically processed within 1–3 business days (excluding Sundays and public holidays) and delivered in 3–7 business days with tracking. Prepaid orders enjoy free shipping across India, and Cash on Delivery (COD) is available with a ₹100 COD charge. Read our <a href="{{ url_for('main.shipping') }}" class="home-seo-link">Shipping &amp; Delivery Policy</a> or <a href="{{ url_for('main.contact') }}" class="home-seo-link">contact Zuhraan</a> for scent advice.</p>
             </details>
         </div>
     </section>

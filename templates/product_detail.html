@@ -19,13 +19,13 @@
         {% set img_list = raw_img_list | map('trim') | reject('equalto', '') | list %}
         <div class="product-gallery{% if img_list|length > 1 %} product-gallery--with-thumbnails{% endif %}">
             <div class="main-image-display">
-                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product.name }}{% if not is_bakhoor %} ethanol-free perfume{% endif %} by Zuhraan" width="480" height="480" fetchpriority="high">
+                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product.name }}{% if is_bakhoor %} traditional home fragrance by Zuhraan{% elif is_attar %} ethanol-free roll on attar bottle by Zuhraan{% else %} ethanol-free perfume bottle by Zuhraan{% endif %}" title="{{ product.name }}{% if not is_bakhoor %} ethanol-free perfume{% endif %}" width="480" height="480" fetchpriority="high">
             </div>
             {% if img_list|length > 1 %}
             <div class="thumbnail-strip">
                 {% for img in img_list %}
                 <div class="thumb {% if loop.first %}thumb--active{% endif %}" onclick="updateMainImage('{{ get_image_url(img) }}', this)">
-                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }}{% if not is_bakhoor %} ethanol-free perfume{% endif %} view {{ loop.index }}" width="72" height="72" loading="lazy">
+                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }}{% if is_bakhoor %} home fragrance{% else %} ethanol-free perfume bottle{% endif %} view {{ loop.index }}" width="72" height="72" loading="lazy">
                 </div>
                 {% endfor %}
             </div>
@@ -46,7 +46,7 @@
                 <span aria-current="page">{{ product.name }}</span>
             </div>
             <p class="product-cat-label">{{ product.category.name }}{% if not is_bakhoor %} &middot; Ethanol-Free{% endif %}</p>
-            <h1 class="product-name-h1">{{ product.name }}</h1>
+            <h1 class="product-name-h1">{% if is_bakhoor %}{{ product.name }}{% elif is_attar %}{{ product.name }} Perfume Oil{% else %}{{ product.name }} Perfume{% endif %}</h1>
             
             <p class="product-short-desc">
                 {{ product.short_description or "A beautiful fragrance from Zuhraan." }}
@@ -165,12 +165,15 @@
         <div class="product-guide-summary">
             <h3>About {{ product.name }}{% if not is_bakhoor %} Ethanol-Free Perfume{% endif %}</h3>
             <p>
-                {% if is_bakhoor %}
-                {{ product.name }} by Zuhraan brings traditional aromatic bakhoor into your home space. Gently warm a small piece on a charcoal or electric mabkhara burner to release its rich aroma.
+                {% if seo.product_seo and seo.product_seo.about %}
+                {{ seo.product_seo.about }}
+                {% if product.category %}Explore more in our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }} collection</a>.{% endif %}
+                {% elif is_bakhoor %}
+                {{ product.name }} by Zuhraan brings traditional aromatic bakhoor into your home space. Gently warm a small piece on a charcoal or electric mabkhara burner to release its warm aroma.
                 {% else %}
-                {{ product.name }} is a premium ethanol-free {% if is_attar %}roll-on perfume oil{% else %}perfume{% endif %} from Zuhraan{% if product.category %}, part of our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a> collection{% endif %}{% if product.variants %} available in {% for v in product.variants %}{{ v.size }} (₹{{ "{:,.0f}".format(v.price) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
-                {% endif %}
+                {{ product.name }} is an ethanol-free {% if is_attar %}roll-on perfume oil{% else %}perfume{% endif %} from Zuhraan{% if product.category %}, part of our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a> collection{% endif %}{% if product.variants %} available in {% for v in product.variants %}{{ v.size }} (₹{{ "{:,.0f}".format(v.price) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
                 {% if product.show_top_notes and product.top_notes %} It opens with <strong>{{ product.top_notes }}</strong>{% if product.show_middle_notes and product.middle_notes %}, transitions into heart notes of <strong>{{ product.middle_notes }}</strong>{% endif %}{% if product.show_base_notes and product.base_notes %}, and settles on a base of <strong>{{ product.base_notes }}</strong>{% endif %}.{% endif %}
+                {% endif %}
             </p>
             {% if related_guides %}
             <p>
@@ -203,13 +206,21 @@
     <div class="product-faq-section" aria-labelledby="product-faq-heading">
         <h2 id="product-faq-heading" class="section-heading">Frequently Asked Questions About {{ product.name }}</h2>
         <div class="home-seo-faq">
+            {% if seo.product_seo and seo.product_seo.faqs %}
+            {% for faq in seo.product_seo.faqs %}
             <details>
-                <summary>{% if is_bakhoor %}How do I use the Zuhraan {{ product.name }}?{% else %}Is {{ product.name }} an ethanol-free (alcohol-free) perfume?{% endif %}</summary>
-                <p>{% if is_bakhoor %}Place a small piece of Zuhraan Bakhoor on a charcoal or electric mabkhara burner in a well-ventilated room to enjoy its traditional warm fragrance.{% else %}Yes. {{ product.name }} is an ethanol-free, alcohol-free fragrance by Zuhraan, crafted for buyers in India who prefer a smoother opening without a sharp, spirit-heavy burst.{% endif %}</p>
+                <summary>{{ faq.q }}</summary>
+                <p>{{ faq.a }}</p>
+            </details>
+            {% endfor %}
+            {% else %}
+            <details>
+                <summary>{% if is_bakhoor %}How do I use the Zuhraan {{ product.name }}?{% else %}Is {{ product.name }} an ethanol-free perfume?{% endif %}</summary>
+                <p>{% if is_bakhoor %}Place a small piece of Zuhraan Bakhoor on a charcoal or electric mabkhara burner in a well-ventilated room to enjoy its traditional warm fragrance.{% else %}Yes. {{ product.name }} is an ethanol-free perfume by Zuhraan, crafted for buyers in India who prefer a smoother opening without a sharp, spirit-heavy burst.{% endif %}</p>
             </details>
             {% if (product.show_top_notes and product.top_notes) or (product.show_middle_notes and product.middle_notes) or (product.show_base_notes and product.base_notes) %}
             <details>
-                <summary>What are the fragrance notes of {{ product.name }}?</summary>
+                <summary>What are the {{ product.name }} perfume notes?</summary>
                 <p>
                     {% if product.show_top_notes and product.top_notes %}Top notes: {{ product.top_notes }}. {% endif %}
                     {% if product.show_middle_notes and product.middle_notes %}Heart notes: {{ product.middle_notes }}. {% endif %}
@@ -217,16 +228,11 @@
                 </p>
             </details>
             {% endif %}
-            {% if product.variants %}
             <details>
-                <summary>What size and price is {{ product.name }} available in?</summary>
-                <p>{{ product.name }} is listed in {% for v in product.variants %}{{ v.size }} at ₹{{ "{:,.2f}".format(v.price) }} ({% if v.stock_quantity and v.stock_quantity > 0 %}In Stock{% else %}Currently Sold Out{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}.</p>
+                <summary>Where can I buy {{ product.name }} perfume online?</summary>
+                <p>You can buy {{ product.name }} perfume online directly from Zuhraan Official in INR. Prepaid orders include free shipping across India, and Cash on Delivery (₹100 COD charge) is available at checkout.</p>
             </details>
             {% endif %}
-            <details>
-                <summary>How fast does Zuhraan deliver {{ product.name }} in India?</summary>
-                <p>Orders are generally processed in 1–3 business days and delivered across India within 3–7 business days. Prepaid orders enjoy free shipping, and Cash on Delivery (₹100 COD charge) is available at checkout.</p>
-            </details>
         </div>
     </div>
 
@@ -253,10 +259,10 @@
                     {% endif %}
 
                     <div class="product-img-box">
-                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }} ethanol-free perfume by Zuhraan" loading="lazy">
+                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }} ethanol-free perfume bottle by Zuhraan" title="{{ rel.name }} ethanol-free perfume" loading="lazy">
                     </div>
                     <div class="product-card-body">
-                        <h3 class="product-name">{{ rel.name }}</h3>
+                        <p class="product-name">{{ rel.name }}</p>
                         {% if rel_variant %}
                         <p class="price">
                                 {% if rel_variant.original_price and (rel_variant.original_price > rel_variant.price) %}

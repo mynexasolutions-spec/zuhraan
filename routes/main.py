@@ -678,6 +678,7 @@ def _render_shop(category_value: str = ''):
         categories=categories,
         products=products,
         active_cat=active_category.id if active_category else None,
+        active_category=active_category,
         active_sort=sort,
         # Left out of links when it is the default.
         link_sort=sort if sort != 'newest' else None,

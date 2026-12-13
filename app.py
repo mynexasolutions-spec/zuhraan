@@ -135,6 +135,7 @@ def apply_security_and_cache_headers(response):
             'max-age=31536000; includeSubDomains',
         )
     response.headers.pop('X-Powered-By', None)
+    response.headers.pop('Server', None)
     if request.path.startswith('/static/'):
         if request.args.get('v'):
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
