@@ -134,6 +134,20 @@
                 <input type="number" min="0.1" step="0.1" name="ithink_default_height_cm" value="{{ settings.get('ithink_default_height_cm', '10') }}" required>
             </div>
         </div>
+        <h4 style="margin:24px 0 6px;">GST on iThink shipments</h4>
+        <p style="font-size: 0.9rem; color:var(--text-muted); margin-bottom:14px;">
+            Sent to iThink with every product when a shipment is created (perfume: 18% GST, HSN 3303). This does not change the amount the customer pays.
+        </p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+            <div class="group">
+                <label for="ithink-gst-rate">GST rate (%)</label>
+                <input id="ithink-gst-rate" type="number" min="0" max="100" step="0.01" name="ithink_product_tax_rate" value="{{ settings.get('ithink_product_tax_rate', '18') }}" required>
+            </div>
+            <div class="group">
+                <label for="ithink-hsn-code">HSN code</label>
+                <input id="ithink-hsn-code" type="text" name="ithink_product_hsn_code" value="{{ settings.get('ithink_product_hsn_code', '3303') }}" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" placeholder="3303">
+            </div>
+        </div>
     </div>
 
     <div style="max-width: 800px;">

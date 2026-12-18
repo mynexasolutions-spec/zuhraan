@@ -7,7 +7,7 @@ from typing import Any, TypedDict
 import requests
 from flask import current_app
 
-from models import Order
+from models import Order, Setting
 
 
 ITHINK_API_BASE_URL = 'https://my.ithinklogistics.com/api_v3'
@@ -141,6 +141,55 @@ def _is_success_response(payload: dict[str, Any]) -> bool:
 
 def _format_decimal(value: Decimal | float | int | str) -> str:
     return format(Decimal(str(value)).quantize(Decimal('0.01')), 'f')
+
+
+# GST sent to iThink as product_tax_rate / product_hsn_code. Admins change these
+# in Admin > Settings (stored in the Setting table); these are the defaults
+# used until something is saved. Perfume: 18% GST, HSN 3303.
+TAX_RATE_SETTING_KEY = 'ithink_product_tax_rate'
+HSN_CODE_SETTING_KEY = 'ithink_product_hsn_code'
+DEFAULT_PRODUCT_TAX_RATE = '18'
+DEFAULT_PRODUCT_HSN_CODE = '3303'
+
+
+def parse_gst_rate(value: Any, *, required: bool = False) -> Decimal | None:
+    """Parse a GST percentage between 0 and 100. Blank gives None unless required."""
+    raw = str(value if value is not None else '').strip()
+    if not raw:
+        if required:
+            raise ValueError('GST rate is required.')
+        return None
+    try:
+        rate = Decimal(raw)
+    except InvalidOperation as error:
+        raise ValueError('GST rate must be a number between 0 and 100.') from error
+    if not rate.is_finite() or rate < 0 or rate > 100:
+        raise ValueError('GST rate must be a number between 0 and 100.')
+    return rate.quantize(Decimal('0.01'))
+
+
+def parse_hsn_code(value: Any) -> str:
+    """Validate an HSN code: blank, or 4 to 8 digits."""
+    code = str(value if value is not None else '').strip()
+    if code and not re.fullmatch(r'\d{4,8}', code):
+        raise ValueError('HSN code must be 4 to 8 digits.')
+    return code
+
+
+def _stored_setting(key: str, default: str) -> str:
+    setting = Setting.query.filter_by(key=key).first()
+    if setting is None or setting.value is None:
+        return default
+    return setting.value
+
+
+def configured_product_tax_rate() -> Decimal | None:
+    """GST percentage from admin settings; None means infer it from the order."""
+    return parse_gst_rate(_stored_setting(TAX_RATE_SETTING_KEY, DEFAULT_PRODUCT_TAX_RATE))
+
+
+def configured_product_hsn_code() -> str:
+    return parse_hsn_code(_stored_setting(HSN_CODE_SETTING_KEY, DEFAULT_PRODUCT_HSN_CODE))
 
 
 def _non_negative_money(value: Any, label: str, *, allow_zero: bool = True) -> Decimal:
@@ -388,12 +437,19 @@ def build_ithink_order_payload(
 
     customer_parts = str(order.customer_name).strip().split(maxsplit=1)
     amounts = calculate_ithink_amounts(order)
-    effective_tax_rate = (
+    configured_tax_rate = configured_product_tax_rate()
+    inferred_tax_rate = (
         amounts['total_tax'] * Decimal('100') / amounts['item_subtotal']
         if amounts['total_tax']
         else Decimal('0.00')
     )
-    if amounts['total_tax']:
+    # iThink asks API users to pass the GST rate per product. The admin-set
+    # rate (default 18 for perfume) wins; if it is blank, use the inferred rate.
+    product_tax_rate = (
+        configured_tax_rate if configured_tax_rate is not None else inferred_tax_rate
+    )
+    product_hsn_code = configured_product_hsn_code()
+    if amounts['total_tax'] and configured_tax_rate is None:
         current_app.logger.warning(
             'Order total includes an amount not covered by item and shipping values; '
             'mapping it as an effective product tax rate for iThink.',
@@ -412,8 +468,8 @@ def build_ithink_order_payload(
             'product_sku': f'VARIANT-{item.variant_id}',
             'product_quantity': str(item.quantity),
             'product_price': _format_decimal(item.price_at_time),
-            'product_tax_rate': _format_decimal(effective_tax_rate),
-            'product_hsn_code': '',
+            'product_tax_rate': _format_decimal(product_tax_rate),
+            'product_hsn_code': product_hsn_code,
             'product_discount': '0',
         }
         for item in order.items

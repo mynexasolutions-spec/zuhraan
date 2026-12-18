@@ -12,7 +12,7 @@ from ithink_client import (
     extract_created_shipment,
     normalize_indian_pincode,
 )
-from models import Category, Order, OrderItem, Product, ProductVariant, User, db
+from models import Category, Order, OrderItem, Product, ProductVariant, Setting, User, db
 
 
 os.environ['ITHINK_ENABLED'] = '0'
@@ -139,6 +139,7 @@ def test_ithink_payload_maps_paid_prepaid_amounts_as_zero_collectable():
 def test_ithink_payload_maps_discount_and_inferred_tax_without_dropping_amounts():
     with app.app_context():
         _, order_id = create_fulfillable_order()
+        db.session.add(Setting(key='ithink_product_tax_rate', value=''))
         order = db.session.get(Order, order_id)
         order.total_amount = 523.95
         order.shipping_charges = 0
@@ -153,6 +154,106 @@ def test_ithink_payload_maps_discount_and_inferred_tax_without_dropping_amounts(
     assert amounts['total_discount'] == Decimal('0.00')
     assert shipment['total_amount'] == '523.95'
     assert shipment['products'][0]['product_tax_rate'] == '5.00'
+
+
+DIMENSIONS = {'weight': 0.5, 'length': 10.0, 'width': 10.0, 'height': 10.0}
+# The admin settings page always submits the shipping fields with the rest.
+VALID_SHIPPING_FORM = {
+    'shipping_charge_prepaid': '79',
+    'free_shipping_threshold_prepaid': '999',
+    'shipping_charge_cod': '99',
+    'free_shipping_threshold_cod': '999',
+}
+
+
+def test_ithink_payload_defaults_to_18_percent_gst_and_perfume_hsn_without_changing_amounts():
+    with app.app_context():
+        _, order_id = create_fulfillable_order()
+        order = db.session.get(Order, order_id)
+        shipment = build_ithink_order_payload(order, DIMENSIONS)['shipments'][0]
+
+    assert shipment['products'][0]['product_tax_rate'] == '18.00'
+    assert shipment['products'][0]['product_hsn_code'] == '3303'
+    assert shipment['total_amount'] == '578.00'
+    assert shipment['cod_amount'] == '578.00'
+
+
+def test_ithink_payload_uses_admin_saved_gst_rate_and_hsn():
+    with app.app_context():
+        _, order_id = create_fulfillable_order()
+        db.session.add_all([
+            Setting(key='ithink_product_tax_rate', value='12.00'),
+            Setting(key='ithink_product_hsn_code', value='3307'),
+        ])
+        db.session.commit()
+        order = db.session.get(Order, order_id)
+        shipment = build_ithink_order_payload(order, DIMENSIONS)['shipments'][0]
+
+    assert shipment['products'][0]['product_tax_rate'] == '12.00'
+    assert shipment['products'][0]['product_hsn_code'] == '3307'
+
+
+def test_admin_can_save_gst_rate_and_hsn_code(client):
+    with app.app_context():
+        admin_id, order_id = create_fulfillable_order()
+    add_admin_session(client, admin_id)
+
+    response = client.post(
+        '/admin/settings',
+        data={**VALID_SHIPPING_FORM, 'ithink_product_tax_rate': '5', 'ithink_product_hsn_code': '3303'},
+    )
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert 'name="ithink_product_tax_rate" value="5.00"' in page
+    with app.app_context():
+        assert Setting.query.filter_by(key='ithink_product_tax_rate').one().value == '5.00'
+        shipment = build_ithink_order_payload(
+            db.session.get(Order, order_id), DIMENSIONS
+        )['shipments'][0]
+    assert shipment['products'][0]['product_tax_rate'] == '5.00'
+
+
+@pytest.mark.parametrize(
+    ('field', 'value'),
+    [
+        ('ithink_product_tax_rate', 'abc'),
+        ('ithink_product_tax_rate', '-1'),
+        ('ithink_product_tax_rate', '101'),
+        ('ithink_product_tax_rate', 'nan'),
+        ('ithink_product_tax_rate', ''),
+        ('ithink_product_hsn_code', '12'),
+        ('ithink_product_hsn_code', '33O3'),
+    ],
+)
+def test_admin_rejects_invalid_gst_rate_or_hsn_code(client, field, value):
+    with app.app_context():
+        admin_id, _ = create_fulfillable_order()
+    add_admin_session(client, admin_id)
+
+    data = {
+        **VALID_SHIPPING_FORM,
+        'ithink_product_tax_rate': '18',
+        'ithink_product_hsn_code': '3303',
+        field: value,
+    }
+    response = client.post('/admin/settings', data=data)
+
+    assert response.status_code == 302  # rejected with a flash message
+
+    with app.app_context():
+        assert Setting.query.filter(Setting.key.like('ithink_product_%')).count() == 0
+
+
+def test_gst_settings_require_admin(client):
+    response = client.post(
+        '/admin/settings',
+        data={**VALID_SHIPPING_FORM, 'ithink_product_tax_rate': '0'},
+    )
+
+    assert response.status_code in {301, 302, 401, 403}
+    with app.app_context():
+        assert Setting.query.filter_by(key='ithink_product_tax_rate').count() == 0
 
 
 def test_ithink_payload_maps_order_discount():

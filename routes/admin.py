@@ -37,6 +37,8 @@ from ithink_client import (
     normalize_indian_phone,
     normalize_indian_pincode,
     parcel_dimensions,
+    parse_gst_rate,
+    parse_hsn_code,
     payment_mode_for_order,
 )
 
@@ -1224,10 +1226,22 @@ def manage_settings():
         'ithink_default_length_cm',
         'ithink_default_width_cm',
         'ithink_default_height_cm',
+        'ithink_product_tax_rate',
+        'ithink_product_hsn_code',
     }
     if request.method == 'POST':
         current_ithink_settings = _ithink_operational_settings()
         try:
+            ithink_gst_settings = {}
+            if 'ithink_product_tax_rate' in request.form:
+                ithink_gst_settings['ithink_product_tax_rate'] = format(
+                    parse_gst_rate(request.form['ithink_product_tax_rate'], required=True),
+                    'f',
+                )
+            if 'ithink_product_hsn_code' in request.form:
+                ithink_gst_settings['ithink_product_hsn_code'] = parse_hsn_code(
+                    request.form['ithink_product_hsn_code']
+                )
             legacy_shipping_settings = {}
             legacy_charge = request.form.get('shipping_charge')
             legacy_threshold = request.form.get('free_shipping_threshold')
@@ -1294,6 +1308,7 @@ def manage_settings():
             **shipping_settings,
             **legacy_shipping_settings,
             **payment_settings,
+            **ithink_gst_settings,
             'ithink_default_weight_kg': str(ithink_dimensions['weight']),
             'ithink_default_length_cm': str(ithink_dimensions['length']),
             'ithink_default_width_cm': str(ithink_dimensions['width']),
