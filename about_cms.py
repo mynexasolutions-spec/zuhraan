@@ -94,7 +94,7 @@ def default_content(about: AboutPage | None) -> dict[str, Any]:
             "pillars": [
                 {"icon": "✦", "label": "Inspired by\nreal moments"},
                 {"icon": "✿", "label": "Refined\ningredients"},
-                {"icon": "◷", "label": "Ethanol-free\nformulas"},
+                {"icon": "◷", "label": "A+ grade\npremium oils"},
                 {"icon": "⌁", "label": "Fragrance\nfor every mood"},
             ],
         },

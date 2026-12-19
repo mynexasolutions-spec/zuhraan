@@ -112,7 +112,7 @@
 
             <aside class="post-about-brand" aria-label="About Zuhraan">
                 <h3>About Zuhraan</h3>
-                <p>Written by the <strong>{{ post.author or 'Zuhraan Team' }}</strong>. Zuhraan is an Indian fragrance house offering ethanol-free perfumes across woody oud, spicy Arabic, sweet gourmand, and fresh profiles in transparent INR pricing with pan-India delivery. <a href="{{ url_for('main.shop') }}">Explore our ethanol-free perfumes</a> or <a href="{{ url_for('main.about') }}">learn more about Zuhraan</a>.</p>
+                <p>Written by the <strong>{{ post.author or 'Zuhraan Team' }}</strong>. Zuhraan is an Indian fragrance house offering A+ grade perfumes crafted with premium quality oil across woody oud, spicy Arabic, sweet gourmand, and fresh profiles in transparent INR pricing with pan-India delivery. <a href="{{ url_for('main.shop') }}">Explore our A+ grade perfumes</a> or <a href="{{ url_for('main.about') }}">learn more about Zuhraan</a>.</p>
             </aside>
         </article>
 
@@ -145,8 +145,8 @@
         <div class="post-product-grid">
             {% for product in products %}
             {% set variant = product.variants[0] if product.variants else none %}
-            <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="post-product-card" aria-label="Shop {{ product.name }} ethanol-free perfume">
-                <img src="{{ get_image_url(product.images.split(',')[0] if product.images else '') }}" alt="{{ product.name }} ethanol-free perfume bottle by Zuhraan"
+            <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="post-product-card" aria-label="Shop {{ product.name }} perfume">
+                <img src="{{ get_image_url(product.images.split(',')[0] if product.images else '') }}" alt="{{ product.name }} A+ grade perfume bottle by Zuhraan"
                     width="600" height="600" loading="lazy">
                 <h3>{{ product.name }}</h3>
                 {% if variant and variant.price %}

@@ -39,7 +39,7 @@ DRAFT_POSTS = [
 <p>If you are shopping for a new fragrance in India, one of the first decisions you will face is whether to pick a traditional <strong>attar</strong> or a modern spray <strong>perfume</strong>. Both can smell unforgettable, yet they behave very differently on skin, in humid Indian summers, and across formal or festive occasions.</p>
 
 <h2>What Is an Attar?</h2>
-<p>An attar (also known as <em>ittar</em>) is a concentrated, <strong>alcohol-free perfume oil</strong>. Because there is no ethanol carrier, attars do not evaporate in a sharp burst when you apply them. Instead, they sit gently on your skin and warm up gradually with your body heat.</p>
+<p>An attar (also known as <em>ittar</em>) is a concentrated, <strong>alcohol-free perfume oil</strong>. Crafted with premium quality aromatic oils, attars do not evaporate in a sharp burst when you apply them. Instead, they sit gently on your skin and warm up gradually with your body heat.</p>
 <p>At Zuhraan, our <a href="/product/attar">alcohol-free roll-on Attar</a> (available in 8ml at ₹499 and 12ml at ₹999) is crafted for convenient, pocket-friendly daily wear.</p>
 
 <h2>What Is a Spray Perfume (EDP &amp; Extrait)?</h2>

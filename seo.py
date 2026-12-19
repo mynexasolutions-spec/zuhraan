@@ -24,18 +24,18 @@ TITLE_LIMIT = 60
 # Pages without their own entry (cart, account, checkout and so on) are kept out of search.
 STATIC_PAGES = {
     'main.index': (
-        'Zuhraan | Premium Ethanol-Free Perfumes Online in India',
-        'Buy perfume online India at Zuhraan. Ethanol-free premium perfumes in INR with free '
-        'prepaid shipping & COD. Discover oud, floral & gourmand scents today.',
+        'Zuhraan | Premium A+ Grade Perfumes Online in India',
+        'Buy perfume online India at Zuhraan. A+ grade perfumes with premium quality oil in INR '
+        'with free prepaid shipping & COD. Discover oud, floral & gourmand scents today.',
     ),
     'main.about': (
-        'About Zuhraan | Ethanol-Free Perfume Brand in India',
-        'Discover the story behind Zuhraan, an Indian fragrance house crafting ethanol-free '
-        'perfumes, oud blends and refined everyday scents.',
+        'About Zuhraan | Premium A+ Grade Perfume Brand in India',
+        'Discover the story behind Zuhraan, an Indian fragrance house crafting A+ grade '
+        'perfumes with premium quality oil, oud blends and refined everyday scents.',
     ),
     'main.contact': (
-        'Contact Zuhraan | Ethanol-Free Scent Advice & Support',
-        'Contact Zuhraan for ethanol-free perfume recommendations, gifting enquiries or order '
+        'Contact Zuhraan | Premium Perfume Advice & Support',
+        'Contact Zuhraan for A+ grade perfume recommendations, gifting enquiries or order '
         'support across India. Message our team on WhatsApp or email.',
     ),
     'main.privacy': (
@@ -46,11 +46,11 @@ STATIC_PAGES = {
     'main.terms': (
         'Terms & Conditions for Shopping at Zuhraan',
         'The terms that apply when you shop with Zuhraan, including orders, cancellations, '
-        'payments, shipping and delivery for our ethanol-free perfumes.',
+        'payments, shipping and delivery for our A+ grade perfumes.',
     ),
     'main.shipping': (
         'Shipping & Delivery Information | Zuhraan',
-        'How Zuhraan processes and ships your ethanol-free perfume order across India: '
+        'How Zuhraan processes and ships your perfume order across India: '
         'processing time, estimated delivery time and shipment tracking.',
     ),
     'main.cancellation': (
@@ -74,16 +74,16 @@ INDEXABLE = {
 
 # General guidance shown under the product grid, matched on words in the category name.
 CATEGORY_GUIDES = (
-    ('extrait', 'Explore Extrait De Parfum India blends from Zuhraan, crafted as ethanol-free '
-                'perfumes with deeper fragrance character for evenings and cooler weather. '
+    ('extrait', 'Explore Extrait De Parfum India blends from Zuhraan, crafted as A+ grade '
+                'perfumes with premium quality oil for deeper fragrance character in evenings and cooler weather. '
                 'Discover oud perfume India favourites such as Oud Legacy (oud, pink pepper, '
                 'sandalwood) and spicy-sweet Vortex (cardamom, toffee, caramel, amberwood).'),
-    ('eau de parfum', 'Explore Eau De Parfum India creations from Zuhraan — balanced ethanol-free '
-                      'perfumes designed for daytime routines and evening plans. Our range covers '
+    ('eau de parfum', 'Explore Eau De Parfum India creations from Zuhraan — balanced A+ grade '
+                      'perfumes crafted with premium quality oil for daytime routines and evening plans. Our range covers '
                       'perfume for women, men and shared unisex perfume India styles across woody '
                       'oud, gourmand, floral and fresh accords.'),
     ('attar', 'Zuhraan Attar offers roll on attar India perfume oils and oud attar roll on '
-              'formats crafted as ethanol-free concentrates for pulse-point wear. Apply a small '
+              'formats crafted as A+ grade concentrated oils for pulse-point wear. Apply a small '
               'dab to wrists or collarbones without rubbing.'),
     ('bakhoor', 'Order a Bakhoor Set online India from Zuhraan — fragrant wood chips infused with '
                 'aromatic oils and resins. Gently warm a small piece on a charcoal or electric '
@@ -91,7 +91,7 @@ CATEGORY_GUIDES = (
     ('premium', 'The Zuhraan Premium Collection brings together premium perfumes in India for '
                 'shoppers looking for a luxury perfume online. Explore our signature 100 ml '
                 'creation Husqot, composed with pink pepper, rose, jasmine, oud and vanilla.'),
-    ('upcoming', 'Preview upcoming Zuhraan ethanol-free releases, including roll on attar India '
+    ('upcoming', 'Preview upcoming Zuhraan A+ grade releases, including roll on attar India '
                  'perfume oils and oud attar roll on styles made for pulse-point wear. Open any '
                  'listing for details or contact our team for availability updates.'),
 )
@@ -99,15 +99,15 @@ CATEGORY_GUIDES = (
 # Verified per-product SEO copy, notes and FAQs (100% unique per product; no repeated sentences).
 PRODUCT_SEO_PROFILES: dict[str, dict] = {
     'oud-legacy': {
-        'title': 'Oud Legacy Ethanol-Free Perfume | Zuhraan',
+        'title': 'Oud Legacy A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Oud Legacy ethanol-free perfume online from Zuhraan. '
+            'Buy Oud Legacy A+ grade perfume online from Zuhraan. '
             'Notes: oud, pink pepper, sandalwood. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
-            'Oud Legacy Zuhraan is an ethanol-free oud perfume India shoppers choose for '
-            'bold woody-spicy evenings. Built around oud, pink pepper and sandalwood, this '
-            'Oud Legacy perfume opens smoothly without a sharp spirit hit and is available to '
+            'Oud Legacy Zuhraan is an A+ grade oud perfume India shoppers choose for '
+            'bold woody-spicy evenings. Crafted with premium quality oil around oud, pink pepper and sandalwood, this '
+            'Oud Legacy perfume delivers a rich, rounded opening and is available to '
             'buy Oud Legacy perfume online in INR.'
         ),
         'faqs': [
@@ -124,15 +124,15 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'Oud Legacy suits men and anyone who enjoys woody oud perfume India styles, pairing oud and pink pepper over a creamy sandalwood dry-down.',
             },
             {
-                'q': 'Is Oud Legacy an ethanol-free perfume?',
-                'a': 'Yes. Oud Legacy by Zuhraan is formulated as an ethanol-free perfume for a rounded, direct opening.',
+                'q': 'What makes Oud Legacy an A+ grade perfume?',
+                'a': 'Oud Legacy by Zuhraan is crafted with premium quality fragrance oils for a rich, rounded woody-spicy opening and lasting wear.',
             },
         ],
     },
     'husqot': {
-        'title': 'Husqot Ethanol-Free Perfume | Zuhraan',
+        'title': 'Husqot A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Husqot ethanol-free perfume online from Zuhraan. '
+            'Buy Husqot A+ grade perfume online from Zuhraan. '
             'Notes: pink pepper, rose, jasmine, oud, vanilla. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
@@ -152,23 +152,23 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
             },
             {
                 'q': 'What makes Husqot a signature creation in the Zuhraan Premium Collection?',
-                'a': 'Husqot is presented as a 100 ml luxury ethanol-free perfume in the Premium Collection, worn by anyone who appreciates rose, jasmine, oud and vanilla.',
+                'a': 'Husqot is presented as a 100 ml luxury A+ grade perfume in the Premium Collection, worn by anyone who appreciates rose, jasmine, oud and vanilla.',
             },
             {
-                'q': 'Is Husqot formulated without ethanol?',
-                'a': 'Yes. Husqot is crafted as an ethanol-free perfume so its pink pepper and floral opening settles smoothly from the first spray.',
+                'q': 'How is Husqot crafted for lasting quality?',
+                'a': 'Husqot is an A+ grade perfume crafted with premium quality fragrance oils so its pink pepper and floral opening settles smoothly from the first spray.',
             },
         ],
     },
     'sabeen': {
-        'title': 'Sabeen Ethanol-Free Perfume | Zuhraan',
+        'title': 'Sabeen A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Sabeen ethanol-free perfume online from Zuhraan. '
+            'Buy Sabeen A+ grade perfume online from Zuhraan. '
             'Notes: rose, vanilla, date, caramel, oud. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
             'Sabeen Zuhraan blends rose, vanilla, date, caramel and oud into a cosy gourmand '
-            'ethanol-free fragrance. Shoppers who buy Sabeen perfume online enjoy how Sabeen '
+            'A+ grade fragrance crafted with premium quality oil. Shoppers who buy Sabeen perfume online enjoy how Sabeen '
             'perfume balances dessert-like warmth with subtle woody oud for cooler evenings.'
         ),
         'faqs': [
@@ -185,19 +185,19 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'Scent has no gender — Sabeen is worn by women, men and anyone who enjoys rose, vanilla, date, caramel and oud together.',
             },
             {
-                'q': 'Does Sabeen contain ethanol?',
-                'a': 'No. Sabeen is an ethanol-free perfume by Zuhraan, letting its sweet rose and vanilla opening appear right away.',
+                'q': 'What makes Sabeen a premium quality perfume?',
+                'a': 'Sabeen is an A+ grade perfume by Zuhraan crafted with premium quality fragrance oils, letting its sweet rose and vanilla opening shine right away.',
             },
         ],
     },
     'tabbuk': {
-        'title': 'Tabbuk Ethanol-Free Perfume | Zuhraan',
+        'title': 'Tabbuk A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Tabbuk ethanol-free perfume online from Zuhraan. '
+            'Buy Tabbuk A+ grade perfume online from Zuhraan. '
             'Notes: rose, saffron, agarwood. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
-            'Tabbuk Zuhraan brings rose, saffron and agarwood into a rich ethanol-free oud '
+            'Tabbuk Zuhraan brings rose, saffron and agarwood into a rich A+ grade oud '
             'perfume India range built for weddings and festive nights. Explore Tabbuk perfume '
             'and buy Tabbuk perfume online directly in INR.'
         ),
@@ -215,20 +215,20 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'Tabbuk works well for men and anyone drawn to traditional oud perfume India profiles, highlighting golden saffron, rose and agarwood.',
             },
             {
-                'q': 'Is Tabbuk crafted as an ethanol-free perfume?',
-                'a': 'Yes. Tabbuk is made as an ethanol-free perfume so its saffron and rose opening stays warm and smooth.',
+                'q': 'What makes Tabbuk an A+ grade perfume?',
+                'a': 'Tabbuk is crafted as an A+ grade perfume with premium quality oils so its saffron and rose opening stays warm and smooth.',
             },
         ],
     },
     'vortex': {
-        'title': 'Vortex Ethanol-Free Perfume | Zuhraan',
+        'title': 'Vortex A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Vortex ethanol-free perfume online from Zuhraan. '
+            'Buy Vortex A+ grade perfume online from Zuhraan. '
             'Notes: cardamom, toffee, caramel, amberwood. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
             'Vortex Zuhraan pairs aromatic cardamom with toffee, caramel and amberwood in an '
-            'ethanol-free perfume from our Extrait De Parfum India range. Those who buy Vortex '
+            'A+ grade perfume from our Extrait De Parfum India range. Those who buy Vortex '
             'perfume online choose Vortex perfume for modern spicy-sweet evenings and cooler weather.'
         ),
         'faqs': [
@@ -245,20 +245,20 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'Vortex is worn by anyone who likes spicy-sweet cardamom, toffee, caramel and amberwood accords for evening outings.',
             },
             {
-                'q': 'Is Vortex an ethanol-free fragrance?',
-                'a': 'Yes. Vortex is formulated as an ethanol-free perfume by Zuhraan for a direct cardamom and caramel opening.',
+                'q': 'What makes Vortex an A+ grade fragrance?',
+                'a': 'Vortex is formulated as an A+ grade perfume with premium quality oils by Zuhraan for a direct cardamom and caramel opening.',
             },
         ],
     },
     'zohris': {
-        'title': 'Zohris Ethanol-Free Perfume | Zuhraan',
+        'title': 'Zohris A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Zohris ethanol-free perfume online from Zuhraan. '
+            'Buy Zohris A+ grade perfume online from Zuhraan. '
             'Notes: choco musk, berry, jasmine, patchouli. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
             'Zohris Zuhraan unites choco musk, berry, jasmine and patchouli in an approachable '
-            'ethanol-free perfume. Shoppers looking to buy Zohris perfume online appreciate '
+            'A+ grade perfume crafted with premium quality oil. Shoppers looking to buy Zohris perfume online appreciate '
             'how Zohris perfume transitions from playful fruit and cocoa warmth to earthy patchouli.'
         ),
         'faqs': [
@@ -271,23 +271,23 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'You can buy Zohris perfume online directly from Zuhraan in INR, with free shipping on prepaid orders and COD available.',
             },
             {
-                'q': 'When does Zohris ethanol-free perfume fit best?',
+                'q': 'When does Zohris A+ grade perfume fit best?',
                 'a': 'Worn by anyone who enjoys sweet berry, choco musk, jasmine and patchouli notes, Zohris suits daytime meetups and relaxed evenings.',
             },
             {
-                'q': 'Is Zohris made without ethanol?',
-                'a': 'Yes. Zohris is an ethanol-free perfume from Zuhraan, keeping its berry and choco musk opening soft and inviting.',
+                'q': 'What oil grade is used in Zohris?',
+                'a': 'Zohris is an A+ grade perfume from Zuhraan crafted with premium quality fragrance oil, keeping its berry and choco musk opening soft and inviting.',
             },
         ],
     },
     'white-oud': {
-        'title': 'White Oud Ethanol-Free Perfume | Zuhraan',
+        'title': 'White Oud A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy White Oud ethanol-free perfume online from Zuhraan. '
+            'Buy White Oud A+ grade perfume online from Zuhraan. '
             'Notes: bergamot, peach, white musk, sandalwood. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
-            'White Oud Zuhraan offers a lighter ethanol-free oud perfume India option built '
+            'White Oud Zuhraan offers a lighter A+ grade oud perfume India option built '
             'with bergamot, peach, white musk and sandalwood. Customers who buy White Oud '
             'perfume online pick White Oud perfume for daytime meetings and warm weather.'
         ),
@@ -305,19 +305,19 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'White Oud fits men and anyone seeking an everyday oud perfume India style, blending fresh bergamot and peach with white musk and sandalwood.',
             },
             {
-                'q': 'Is White Oud formulated as an ethanol-free perfume?',
-                'a': 'Yes. White Oud by Zuhraan is an ethanol-free perfume designed to open cleanly with citrus and peach.',
+                'q': 'What makes White Oud an A+ grade perfume?',
+                'a': 'White Oud by Zuhraan is an A+ grade perfume crafted with premium quality oil to open cleanly with citrus and peach.',
             },
         ],
     },
     'ruh-al-noor': {
-        'title': 'Ruh Al Noor Ethanol-Free Perfume | Zuhraan',
+        'title': 'Ruh Al Noor A+ Grade Perfume | Zuhraan',
         'description': (
-            'Buy Ruh Al Noor ethanol-free perfume online from Zuhraan. '
+            'Buy Ruh Al Noor A+ grade perfume online from Zuhraan. '
             'Notes: bergamot, lemon, fruity, musk, vanilla. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
-            'Ruh Al Noor Zuhraan is a crisp ethanol-free perfume pairing bergamot, lemon, '
+            'Ruh Al Noor Zuhraan is a crisp A+ grade perfume pairing bergamot, lemon, '
             'fruity notes, musk and vanilla. Shoppers who buy Ruh Al Noor perfume online wear '
             'Ruh Al Noor perfume for bright daytime freshness in warm Indian weather.'
         ),
@@ -335,8 +335,8 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
                 'a': 'Scent has no gender — anyone who prefers fresh daytime notes over heavy woods can wear Ruh Al Noor for its bergamot, lemon, fruity, musk and vanilla balance.',
             },
             {
-                'q': 'Does Ruh Al Noor use ethanol?',
-                'a': 'No. Ruh Al Noor is crafted as an ethanol-free perfume so its citrus-fruity opening feels light and clean.',
+                'q': 'What quality oil is used in Ruh Al Noor?',
+                'a': 'Ruh Al Noor is crafted as an A+ grade perfume with premium quality fragrance oil so its citrus-fruity opening feels light and clean.',
             },
         ],
     },
@@ -369,18 +369,18 @@ PRODUCT_SEO_PROFILES: dict[str, dict] = {
     'attar': {
         'title': 'Zuhraan Attar – Roll On Attar India | Zuhraan',
         'description': (
-            'Buy Zuhraan Attar roll on attar India online. Ethanol-free oud attar roll on '
+            'Buy Zuhraan Attar roll on attar India online. A+ grade oud attar roll on '
             'for pulse-point wear. INR pricing, free prepaid shipping, COD.'
         ),
         'about': (
             'Zuhraan Attar brings a compact roll on attar India format for shoppers seeking an '
-            'ethanol-free oud attar roll on for wrists and collarbones. Discover Attar Zuhraan '
+            'A+ grade oud attar roll on for wrists and collarbones. Discover Attar Zuhraan '
             'and buy Attar perfume online in INR for easy travel and daily touch-ups.'
         ),
         'faqs': [
             {
                 'q': 'What are the Attar perfume notes and format?',
-                'a': 'Zuhraan Attar is a concentrated ethanol-free roll-on perfume oil crafted for direct pulse-point application without a spray atomiser.',
+                'a': 'Zuhraan Attar is a concentrated A+ grade roll-on perfume oil crafted for direct pulse-point application without a spray atomiser.',
             },
             {
                 'q': 'Where can I buy Attar perfume online in India?',
@@ -460,7 +460,7 @@ def _organisation(social: dict | None = None) -> dict:
         'alternateName': ['Zuhraan Official', 'Zuhraan Perfume'],
         'description': (
             'Zuhraan Official — buy Zuhraan perfume online in India, featuring '
-            'ethanol-free Zuhraan oud and Zuhraan attar fragrances.'
+            'A+ grade Zuhraan oud perfumes crafted with premium quality oil and Zuhraan attar fragrances.'
         ),
         'url': site_url('/'), 'logo': site_url(url_for('static', filename=LOGO_PATH)),
         'email': CONTACT_EMAIL,
@@ -518,7 +518,7 @@ def _product(product: Product, page: dict) -> None:
         elif is_attar:
             candidate = f'{product.name} – Roll On Attar India | {BRAND}'
         else:
-            candidate = f'{product.name} Ethanol-Free Perfume | {BRAND}'
+            candidate = f'{product.name} A+ Grade Perfume | {BRAND}'
         page['title'] = shorten(candidate, TITLE_LIMIT)
 
         short_clean = clean_text(product.short_description)
@@ -526,9 +526,9 @@ def _product(product: Product, page: dict) -> None:
             lead = f'Buy {product.name} online India from {BRAND}. {short_clean}' if short_clean else f'Buy {product.name} online India from {BRAND}.'
         else:
             lead = (
-                f'Buy {product.name} ethanol-free perfume online from {BRAND}. {short_clean}'
+                f'Buy {product.name} A+ grade perfume online from {BRAND}. {short_clean}'
                 if short_clean
-                else f'Buy {product.name} ethanol-free perfume online from {BRAND}.'
+                else f'Buy {product.name} A+ grade perfume online from {BRAND}.'
             )
         extras = (
             f'Notes: {notes}.' if notes else '',
@@ -554,8 +554,8 @@ def _product(product: Product, page: dict) -> None:
     if not is_bakhoor:
         additional_properties.append({
             '@type': 'PropertyValue',
-            'name': 'Formulation',
-            'value': 'Ethanol-Free (Alcohol-Free)',
+            'name': 'Grade',
+            'value': 'A+ Grade (Premium Quality Oil)',
         })
     if category:
         additional_properties.append({
@@ -646,7 +646,7 @@ def _shop(context: dict, page: dict) -> None:
 
     if search:
         page['title'] = shorten(f'Search: {search} | {BRAND} Perfumes', TITLE_LIMIT)
-        page['description'] = build_description(f'Search results for {search} in the {BRAND} ethanol-free perfume store.')
+        page['description'] = build_description(f'Search results for {search} in the {BRAND} A+ grade perfume store.')
         page['robots'] = 'noindex, follow'
         return
 
@@ -666,13 +666,13 @@ def _shop(context: dict, page: dict) -> None:
         if 'extrait' in cat_lower:
             page['title'] = shorten(f'Extrait De Parfum India{suffix} | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'{prefix}Shop Extrait De Parfum India from {BRAND} — ethanol-free oud perfume India picks like Oud Legacy and Vortex',
+                f'{prefix}Shop Extrait De Parfum India from {BRAND} — A+ grade oud perfume India picks like Oud Legacy and Vortex',
                 'INR pricing, free prepaid shipping, COD.',
             )
         elif 'eau de parfum' in cat_lower:
             page['title'] = shorten(f'Eau De Parfum India{suffix} | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'{prefix}Shop Eau De Parfum India from {BRAND} — ethanol-free perfume for women, men and unisex perfume India styles',
+                f'{prefix}Shop Eau De Parfum India from {BRAND} — A+ grade perfume for women, men and unisex perfume India styles',
                 'INR pricing, free prepaid shipping, COD.',
             )
         elif 'premium' in cat_lower:
@@ -684,40 +684,40 @@ def _shop(context: dict, page: dict) -> None:
         elif 'upcoming' in cat_lower:
             page['title'] = shorten(f'Roll On Attar India & Upcoming{suffix} | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'{prefix}Preview upcoming {BRAND} ethanol-free scents, roll on attar India oils and oud attar roll on blends',
+                f'{prefix}Preview upcoming {BRAND} A+ grade scents, roll on attar India oils and oud attar roll on blends',
                 'INR pricing, free prepaid shipping, COD.',
             )
         else:
             page['title'] = shorten(f'{category.name}{suffix} India | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'{prefix}Shop {category.name} ethanol-free perfumes from {BRAND}' + (f': {names}' if names else ''),
+                f'{prefix}Shop {category.name} A+ grade perfumes from {BRAND}' + (f': {names}' if names else ''),
                 'Compare prices in INR, read verified notes and order online across India.',
             )
         guide = next(
             (text for key, text in CATEGORY_GUIDES if key in cat_lower),
-            f'Explore {category.name} ethanol-free perfumes by {BRAND}. Open a product to read its verified notes and sizes.',
+            f'Explore {category.name} A+ grade perfumes by {BRAND}. Open a product to read its verified notes and sizes.',
         )
         heading = f'About our {category.name}'
         cat_url = f'/category/{category.slug}' if category.slug else f'/shop?cat={category.id}'
         page['schema'].append(_breadcrumbs(('Shop', '/shop'), (category.name, cat_url)))
     else:
-        page['title'] = shorten(f'Shop Ethanol-Free Perfumes{suffix} | {BRAND}', TITLE_LIMIT)
+        page['title'] = shorten(f'Shop A+ Grade Perfumes{suffix} | {BRAND}', TITLE_LIMIT)
         page['description'] = build_description(
-            f'{prefix}Buy perfume online India from {BRAND}. Browse ethanol-free perfumes' + (f', including {names}' if names else ''),
+            f'{prefix}Buy perfume online India from {BRAND}. Browse A+ grade perfumes' + (f', including {names}' if names else ''),
             'Compare verified notes and INR pricing with free prepaid shipping & COD.',
         )
         guide = (
-            f'The {BRAND} collection brings our ethanol-free perfumes together so you can compare them side by side. '
+            f'The {BRAND} collection brings our A+ grade perfumes crafted with premium quality oil together so you can compare them side by side. '
             'Explore Eau De Parfum India options for daily wear, Extrait De Parfum India blends for rich oud and spicy notes, '
             'and our Premium Collection for luxury perfume online gifting.'
         )
-        heading = f'Choosing a {BRAND} ethanol-free perfume'
+        heading = f'How to choose a {BRAND} A+ grade perfume'
 
     paragraphs = [guide]
     if names:
         paragraphs.append(f'On this page you will find {names}.')
     paragraphs.append(
-        'Every ethanol-free fragrance unfolds in layers. Top notes create the first impression, heart notes form its '
+        'Every A+ grade fragrance crafted with premium quality oil unfolds in layers. Top notes create the first impression, heart notes form its '
         'character and base notes stay the longest. Read the verified notes on each product page, consider the season '
         'and occasion, and apply on pulse points such as wrists and neck.'
     )
@@ -848,9 +848,9 @@ def build_page_metadata(context: dict) -> dict:
         base_blog_path = request.path if endpoint in {'blog.category', 'blog.tag'} else '/blog'
         page['canonical'] = site_url(base_blog_path + (f'?{urlencode(query)}' if query else ''))
         if endpoint == 'blog.index':
-            page['title'] = shorten(f'Fragrance Journal – Ethanol-Free Perfume Guides | {BRAND}', TITLE_LIMIT)
+            page['title'] = shorten(f'Fragrance Journal – Premium Perfume Guides | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'Explore {BRAND} Fragrance Journal guides on ethanol-free perfumes in India, oud, '
+                f'Explore {BRAND} Fragrance Journal guides on A+ grade perfumes in India, oud, '
                 'fragrance notes, gifting and Arabic scents.'
             )
             page['schema'].append({
@@ -870,7 +870,7 @@ def build_page_metadata(context: dict) -> dict:
             cat_name = context['active_category']
             page['title'] = shorten(f'{cat_name} – Fragrance Journal | {BRAND}', TITLE_LIMIT)
             page['description'] = build_description(
-                f'Read {cat_name} guides on ethanol-free perfumes, oud and fragrance care from the {BRAND} Fragrance Journal.'
+                f'Read {cat_name} guides on A+ grade perfumes, oud and fragrance care from the {BRAND} Fragrance Journal.'
             )
             if pagination is not None and pagination.total < 2:
                 page['robots'] = 'noindex, follow'
@@ -931,13 +931,13 @@ def llms_txt():
     content = (
         "# Zuhraan Perfumes\n"
         "> Where perfume leaves a legacy.\n\n"
-        "Zuhraan is an Indian ethanol-free perfume brand based in India (currency: INR).\n"
+        "Zuhraan is an Indian A+ grade perfume brand crafting perfumes with premium quality oil in India (currency: INR).\n"
         f"Website: {site_url('/')}\n"
         f"Support: {CONTACT_EMAIL} | WhatsApp: +91 7303598326 (Mon–Sat, 10 AM–8 PM IST)\n\n"
-        "## Ethanol-Free Collections & Pricing\n"
-        "- Eau De Parfum & Extrait De Parfum (50ml, ethanol-free): ₹999–₹1,499 (Sabeen, Zohris, White Oud, Oud Legacy, Ruh Al Noor, Vortex, Tabbuk)\n"
-        "- Premium Collection (100ml, ethanol-free): ₹1,899 (Husqot)\n"
-        "- Attar Roll-On (12ml, ethanol-free): ₹999\n"
+        "## A+ Grade Collections & Pricing\n"
+        "- Eau De Parfum & Extrait De Parfum (50ml, A+ grade): ₹999–₹1,499 (Sabeen, Zohris, White Oud, Oud Legacy, Ruh Al Noor, Vortex, Tabbuk)\n"
+        "- Premium Collection (100ml, A+ grade): ₹1,899 (Husqot)\n"
+        "- Attar Roll-On (12ml, A+ grade oil): ₹999\n"
         "- Bakhoor Set: Traditional home fragrance\n\n"
         "## Shipping & Payment (India)\n"
         "- Prepaid orders: Free shipping across India\n"
