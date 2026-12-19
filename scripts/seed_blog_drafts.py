@@ -21,26 +21,26 @@ DRAFT_POSTS = [
         'slug': 'attar-vs-perfume-difference-which-to-buy',
         'category': 'Fragrance Guide',
         'focus_keyword': 'attar vs perfume difference which is better',
-        'tags': 'attar, perfume, alcohol-free, roll-on, India',
+        'tags': 'attar, perfume, roll-on, India',
         'seo_title': 'Attar vs Perfume: Difference & Which to Buy in India',
         'seo_description': (
-            'Compare attar vs perfume in India: alcohol-free oil vs spray, longevity, '
+            'Compare attar vs perfume in India: oil vs spray, longevity, '
             'projection, how to apply (attar kaise lagayein) and which suits you best.'
         ),
         'excerpt': (
-            'Should you buy an alcohol-free roll-on attar or an Eau de Parfum spray? '
+            'Should you buy a roll-on attar or an Eau de Parfum spray? '
             'Here is how they differ in longevity, projection, and Indian weather.'
         ),
         'takeaway': (
-            'Choose an alcohol-free attar for intimate, all-day skin longevity and travel; '
+            'Choose an attar for intimate skin wear and travel; '
             'choose Eau de Parfum or Extrait spray for wider projection and layered notes.'
         ),
         'content': """
 <p>If you are shopping for a new fragrance in India, one of the first decisions you will face is whether to pick a traditional <strong>attar</strong> or a modern spray <strong>perfume</strong>. Both can smell unforgettable, yet they behave very differently on skin, in humid Indian summers, and across formal or festive occasions.</p>
 
 <h2>What Is an Attar?</h2>
-<p>An attar (also known as <em>ittar</em>) is a concentrated, <strong>alcohol-free perfume oil</strong>. Crafted with premium quality aromatic oils, attars do not evaporate in a sharp burst when you apply them. Instead, they sit gently on your skin and warm up gradually with your body heat.</p>
-<p>At Zuhraan, our <a href="/product/attar">alcohol-free roll-on Attar</a> (available in 8ml at ₹499 and 12ml at ₹999) is crafted for convenient, pocket-friendly daily wear.</p>
+<p>An attar (also known as <em>ittar</em>) is a concentrated <strong>perfume oil</strong>. Crafted with aromatic oils, attars do not evaporate in a sharp burst when you apply them. Instead, they sit gently on your skin and warm up gradually with your body heat.</p>
+<p>At Zuhraan, our <a href="/product/attar">roll-on Attar</a> (available in 8ml at ₹499 and 12ml at ₹999) is crafted for convenient, pocket-friendly daily wear.</p>
 
 <h2>What Is a Spray Perfume (EDP &amp; Extrait)?</h2>
 <p>Modern spray perfumes blend aromatic fragrance oils with perfumer's alcohol and a small amount of water. When sprayed through an atomiser, the alcohol lifts the top notes into the air, creating an immediate scent cloud around you—known as <strong>projection</strong>—before settling into heart and base notes.</p>
@@ -48,7 +48,7 @@ DRAFT_POSTS = [
 
 <h2>Key Differences: Attar vs Perfume</h2>
 <ul>
-<li><strong>Base Formula:</strong> Attars are oil-based and alcohol-free; perfumes use an alcohol-and-water carrier.</li>
+<li><strong>Base Formula:</strong> Attars are oil-based; perfumes use a spray carrier.</li>
 <li><strong>Longevity on Skin:</strong> Attars cling closely to skin for hours because oil evaporates slowly. High-concentration Extraits like <a href="/product/vortex">Vortex</a> also deliver long wear.</li>
 <li><strong>Projection &amp; Trail:</strong> Perfumes project further across a room, while attars create an intimate, close-to-skin aura.</li>
 <li><strong>Travel &amp; Prayer Use:</strong> Roll-on attars are compact, spill-resistant, and preferred by many for prayer and traditional gatherings.</li>
@@ -140,7 +140,7 @@ DRAFT_POSTS = [
 
 <h2>What Makes a Budget Perfume Last Longer?</h2>
 <ul>
-<li><strong>Concentration:</strong> Skip weak body mists and choose Eau de Parfum, Extrait de Parfum, or alcohol-free roll-on attar.</li>
+<li><strong>Concentration:</strong> Skip weak body mists and choose Eau de Parfum, Extrait de Parfum, or roll-on attar.</li>
 <li><strong>Base Notes:</strong> Woods (oud, sandalwood, cedarwood), resins (amber), musk, and gourmand notes (vanilla, caramel) evaporate much slower than pure citrus.</li>
 </ul>
 
@@ -150,7 +150,7 @@ DRAFT_POSTS = [
 <li><strong><a href="/product/sabeen">Sabeen (50ml EDP – ₹999):</a></strong> Warm gourmand blend of caramel, vanilla, and dates over oud, amber, and musk.</li>
 <li><strong><a href="/product/white-oud">White Oud (50ml EDP – ₹999):</a></strong> Soft, office-friendly oud with bergamot, peach, rose, jasmine, and white musk.</li>
 <li><strong><a href="/product/zohris">Zohris (50ml EDP – ₹999):</a></strong> Sweet, creamy floral-fruity scent with choco musk, berry, jasmine, and patchouli.</li>
-<li><strong><a href="/product/attar">Zuhraan Attar (8ml ₹499 / 12ml ₹999):</a></strong> Alcohol-free roll-on oil for concentrated skin wear.</li>
+<li><strong><a href="/product/attar">Zuhraan Attar (8ml ₹499 / 12ml ₹999):</a></strong> Roll-on oil for concentrated skin wear.</li>
 </ul>
 
 <h2>Best Zuhraan Perfumes Under ₹1,500</h2>
@@ -205,7 +205,7 @@ DRAFT_POSTS = [
 <p>Cotton and wool hold fragrance molecules longer than skin. Keep the bottle 5–7 inches away when misting outer garments.</p>
 
 <h2>6. Choose Higher Concentrations for Long Days</h2>
-<p>Opt for <a href="/product/oud-legacy">Extrait de Parfum</a> or <a href="/product/attar">alcohol-free Attar</a> when you need all-day staying power.</p>
+<p>Opt for <a href="/product/oud-legacy">Extrait de Parfum</a> or <a href="/product/attar">Zuhraan Attar</a> when you prefer concentrated wear.</p>
 
 <h2>7. Layer Complementary Scents</h2>
 <p>Pair a soft roll-on attar on skin with a matching spray like <a href="/product/white-oud">White Oud</a> on your shirt.</p>
@@ -469,7 +469,7 @@ DRAFT_POSTS = [
 <h2>Best Perfume Gifts for Eid &amp; Traditional Celebrations</h2>
 <ul>
 <li><strong><a href="/product/oud-legacy">Oud Legacy (Extrait – ₹999):</a></strong> Rich oud, pink pepper, jasmine, and sandalwood—a crowd-pleasing classic.</li>
-<li><strong><a href="/product/attar">Zuhraan Roll-On Attar (₹499 / ₹999):</a></strong> Alcohol-free, traditional, and easy to carry.</li>
+<li><strong><a href="/product/attar">Zuhraan Roll-On Attar (₹499 / ₹999):</a></strong> Traditional, concentrated, and easy to carry.</li>
 <li><strong><a href="/product/bakhoor-set">Bakhoor Set:</a></strong> Ideal for gifting a warm home fragrance experience.</li>
 </ul>
 

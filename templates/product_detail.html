@@ -19,13 +19,13 @@
         {% set img_list = raw_img_list | map('trim') | reject('equalto', '') | list %}
         <div class="product-gallery{% if img_list|length > 1 %} product-gallery--with-thumbnails{% endif %}">
             <div class="main-image-display">
-                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product.name }}{% if is_bakhoor %} traditional home fragrance by Zuhraan{% elif is_attar %} premium roll on attar bottle by Zuhraan{% else %} A+ grade perfume bottle by Zuhraan{% endif %}" title="{{ product.name }}{% if not is_bakhoor %} perfume{% endif %}" width="480" height="480" fetchpriority="high">
+                <img src="{{ get_image_url(img_list[0] if img_list else '') }}" id="mainProductImage" alt="{{ product_alt_text(product) }}" title="{{ product.name }}{% if not is_bakhoor %} Perfume{% endif %}" width="480" height="480" fetchpriority="high">
             </div>
             {% if img_list|length > 1 %}
             <div class="thumbnail-strip">
                 {% for img in img_list %}
                 <div class="thumb {% if loop.first %}thumb--active{% endif %}" onclick="updateMainImage('{{ get_image_url(img) }}', this)">
-                    <img src="{{ get_image_url(img) }}" alt="{{ product.name }}{% if is_bakhoor %} home fragrance{% else %} A+ grade perfume bottle{% endif %} view {{ loop.index }}" width="72" height="72" loading="lazy">
+                    <img src="{{ get_image_url(img) }}" alt="{{ product_alt_text(product, loop.index) }}" width="72" height="72" loading="lazy">
                 </div>
                 {% endfor %}
             </div>
@@ -45,8 +45,8 @@
                 <span aria-hidden="true">/</span>
                 <span aria-current="page">{{ product.name }}</span>
             </div>
-            <p class="product-cat-label">{{ product.category.name }}{% if not is_bakhoor %} &middot; A+ Grade{% endif %}</p>
-            <h1 class="product-name-h1">{% if is_bakhoor %}{{ product.name }}{% elif is_attar %}{{ product.name }} Perfume Oil{% else %}{{ product.name }} Perfume{% endif %}</h1>
+            <p class="product-cat-label">{{ product.category.name }}</p>
+            <h1 class="product-name-h1">{% if is_bakhoor %}{{ product.name }}{% elif 'perfume' in (product.name or '')|lower %}{{ product.name }}{% else %}{{ product.name }} Perfume{% endif %}</h1>
             
             <p class="product-short-desc">
                 {{ product.short_description or "A beautiful fragrance from Zuhraan." }}
@@ -102,7 +102,7 @@
             </form>
             {% if not any_in_stock %}
             <div class="product-oos-notice">
-                <strong>{{ product.name }}</strong> is currently out of stock. Explore similar in-stock fragrances below, browse our <a href="{{ url_for('main.shop') }}">full A+ grade perfume collection</a>, or <a href="{{ url_for('main.contact') }}">contact Zuhraan</a> for restock updates.
+                <strong>{{ product.name }}</strong> is currently out of stock. Explore similar in-stock fragrances below, browse our <a href="{{ url_for('main.shop') }}">full Zuhraan perfume collection</a>, or <a href="{{ url_for('main.contact') }}">contact Zuhraan</a> for restock updates.
             </div>
             {% endif %}
             {% endif %}
@@ -113,7 +113,7 @@
                 <table class="specs-table">
                     <tr>
                         <th>Formulation</th>
-                        <td>{% if is_bakhoor %}Traditional Home Fragrance (Bakhoor){% elif is_attar %}A+ Grade Concentrated Perfume Oil{% else %}A+ Grade Perfume (Premium Quality Oil){% endif %}</td>
+                        <td>{% if is_bakhoor %}Traditional Home Fragrance (Bakhoor){% elif is_attar %}Concentrated Roll-On Perfume Oil{% else %}{{ product.category.name if product.category else 'Perfume Spray' }}{% endif %}</td>
                     </tr>
                     {% if product.category %}
                     <tr>
@@ -163,18 +163,25 @@
             {{ (product.full_description or "No detailed description available.") | clean_html | safe }}
         </div>
         <div class="product-guide-summary">
-            <h3>About {{ product.name }}{% if not is_bakhoor %} A+ Grade Perfume{% endif %}</h3>
+            <h3>{{ seo.product_seo.heading if seo.product_seo and seo.product_seo.heading else ('About ' ~ product.name ~ ('' if is_bakhoor or 'perfume' in (product.name or '')|lower else ' Perfume')) }}</h3>
+            {% if seo.product_seo and seo.product_seo.about_paragraphs %}
+            {% for para in seo.product_seo.about_paragraphs %}
+            <p>{{ para }}</p>
+            {% endfor %}
+            {% if product.category %}<p>Explore more in our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }} collection</a>.</p>{% endif %}
+            {% elif seo.product_seo and seo.product_seo.about %}
             <p>
-                {% if seo.product_seo and seo.product_seo.about %}
                 {{ seo.product_seo.about }}
                 {% if product.category %}Explore more in our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }} collection</a>.{% endif %}
-                {% elif is_bakhoor %}
-                {{ product.name }} by Zuhraan brings traditional aromatic bakhoor into your home space. Gently warm a small piece on a charcoal or electric mabkhara burner to release its warm aroma.
-                {% else %}
-                {{ product.name }} is an A+ grade {% if is_attar %}roll-on perfume oil{% else %}perfume crafted with premium quality oil{% endif %} from Zuhraan{% if product.category %}, part of our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a> collection{% endif %}{% if product.variants %} available in {% for v in product.variants %}{{ v.size }} (₹{{ "{:,.0f}".format(v.price) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
-                {% if product.show_top_notes and product.top_notes %} It opens with <strong>{{ product.top_notes }}</strong>{% if product.show_middle_notes and product.middle_notes %}, transitions into heart notes of <strong>{{ product.middle_notes }}</strong>{% endif %}{% if product.show_base_notes and product.base_notes %}, and settles on a base of <strong>{{ product.base_notes }}</strong>{% endif %}.{% endif %}
-                {% endif %}
             </p>
+            {% elif is_bakhoor %}
+            <p>{{ product.name }} by Zuhraan brings traditional aromatic bakhoor into your home space. Gently warm a small piece on a charcoal or electric mabkhara burner to release its warm aroma.</p>
+            {% else %}
+            <p>
+                {{ product.name }} is a {% if is_attar %}roll-on perfume oil{% else %}perfume{% endif %} from Zuhraan{% if product.category %}, part of our <a href="{{ url_for('main.category_page', slug=product.category.slug) if product.category.slug else url_for('main.shop', cat=product.category.id) }}">{{ product.category.name }}</a> collection{% endif %}{% if product.variants %} available in {% for v in product.variants %}{{ v.size }} (₹{{ "{:,.0f}".format(v.price) }}){% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
+                {% if product.show_top_notes and product.top_notes %} It opens with <strong>{{ product.top_notes }}</strong>{% if product.show_middle_notes and product.middle_notes %}, transitions into heart notes of <strong>{{ product.middle_notes }}</strong>{% endif %}{% if product.show_base_notes and product.base_notes %}, and settles on a base of <strong>{{ product.base_notes }}</strong>{% endif %}.{% endif %}
+            </p>
+            {% endif %}
             {% if related_guides %}
             <p>
                 New to fragrance notes or layering? Explore our <a href="{{ url_for('blog.index') }}">Fragrance Journal</a>:
@@ -214,10 +221,12 @@
             </details>
             {% endfor %}
             {% else %}
+            {% if is_bakhoor %}
             <details>
-                <summary>{% if is_bakhoor %}How do I use the Zuhraan {{ product.name }}?{% else %}What makes {{ product.name }} an A+ grade perfume?{% endif %}</summary>
-                <p>{% if is_bakhoor %}Place a small piece of Zuhraan Bakhoor on a charcoal or electric mabkhara burner in a well-ventilated room to enjoy its traditional warm fragrance.{% else %}{{ product.name }} by Zuhraan is an A+ grade perfume crafted with premium quality fragrance oils for a smooth, rich opening and lasting scent trail across Indian weather.{% endif %}</p>
+                <summary>How do I use the Zuhraan {{ product.name }}?</summary>
+                <p>Place a small piece of Zuhraan Bakhoor on a charcoal or electric mabkhara burner in a well-ventilated room to enjoy its traditional warm fragrance.</p>
             </details>
+            {% endif %}
             {% if (product.show_top_notes and product.top_notes) or (product.show_middle_notes and product.middle_notes) or (product.show_base_notes and product.base_notes) %}
             <details>
                 <summary>What are the {{ product.name }} perfume notes?</summary>
@@ -229,8 +238,8 @@
             </details>
             {% endif %}
             <details>
-                <summary>Where can I buy {{ product.name }} perfume online?</summary>
-                <p>You can buy {{ product.name }} perfume online directly from Zuhraan Official in INR. Prepaid orders include free shipping across India, and Cash on Delivery (₹100 COD charge) is available at checkout.</p>
+                <summary>Where can I buy {{ product.name }}{% if not is_bakhoor %} Perfume{% endif %} online?</summary>
+                <p>You can buy {{ product.name }}{% if not is_bakhoor %} Perfume{% endif %} online directly from Zuhraan Official in INR. Prepaid orders include free shipping across India, and Cash on Delivery (₹100 COD charge) is available at checkout.</p>
             </details>
             {% endif %}
         </div>
@@ -247,7 +256,7 @@
             {% set raw_rel_images = rel.images.split(',') if rel.images else [] %}
             {% set rel_images = raw_rel_images | map('trim') | reject('equalto', '') | list %}
             {% set rel_img = rel_images[0] if rel_images else '' %}
-            <a href="{{ url_for('main.product_detail', slug=rel.slug) }}" class="product-card-link" aria-label="Shop {{ rel.name }} perfume">
+            <a href="{{ url_for('main.product_detail', slug=rel.slug) }}" class="product-card-link" aria-label="Shop {{ rel.name }} Perfume">
                 <div class="product-card">
                     {% if rel.tag == 'new_arrival' %}
                     <span class="shop-tag-badge tag-new">New</span>
@@ -259,7 +268,7 @@
                     {% endif %}
 
                     <div class="product-img-box">
-                        <img src="{{ get_image_url(rel_img) }}" alt="{{ rel.name }} A+ grade perfume bottle by Zuhraan" title="{{ rel.name }} perfume" loading="lazy">
+                        <img src="{{ get_image_url(rel_img) }}" alt="{{ product_alt_text(rel) }}" title="{{ rel.name }} Perfume" width="320" height="320" loading="lazy">
                     </div>
                     <div class="product-card-body">
                         <p class="product-name">{{ rel.name }}</p>

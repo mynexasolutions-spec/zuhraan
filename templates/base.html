@@ -10,6 +10,7 @@
     {# Titles, descriptions and structured data come from seo.py. #}
     <title>{% block title %}{{ seo.title }}{% endblock %}</title>
     <meta name="description" content="{% block description %}{{ seo.description }}{% endblock %}">
+    {% if seo.keywords %}<meta name="keywords" content="{{ seo.keywords }}">{% endif %}
     {% if seo.robots %}<meta name="robots" content="{{ seo.robots }}">{% endif %}
     {% if seo.canonical %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}
     <link rel="alternate" type="application/rss+xml" title="Zuhraan Fragrance Journal RSS" href="{{ url_for('blog.rss_feed') }}">

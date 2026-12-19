@@ -5,13 +5,13 @@
 <!-- ...•...• SHOP BANNER ...•...• -->
 <section class="shop-banner">
     <div class="shop-banner-content">
-        <p class="shop-banner-eyebrow">A+ Grade Perfume Collection</p>
+        <p class="shop-banner-eyebrow">{% if seo.is_oud_category %}Original Oud Collection{% else %}Zuhraan Fragrance Collection{% endif %}</p>
         <h1 class="shop-banner-title">{% if search_query %}Results for "{{ search_query }}"{% else %}{{ seo.h1 or 'Our Fragrances' }}{% endif %}</h1>
         <p class="shop-banner-sub">
             {% if search_query %}
                 Found {{ pagination.total }} fragrance{{ 's' if pagination.total != 1 else '' }} matching your search.
             {% else %}
-                Explore {{ pagination.total }} A+ grade perfumes and fragrances crafted with premium quality oil for India.
+                Explore {{ pagination.total }} perfumes and attars crafted for India with transparent INR pricing and COD.
             {% endif %}
         </p>
 
@@ -97,7 +97,7 @@
         <!-- PRODUCTS + PAGINATION -->
         <div class="shop-main">
             {% if not products %}
-            <div class="shop-empty">No fragrances found. <a href="{{ url_for('main.shop') }}">View all A+ grade perfumes</a></div>
+            <div class="shop-empty">No fragrances found. <a href="{{ url_for('main.shop') }}">View all Zuhraan perfumes</a></div>
             {% else %}
             <div class="shop-products-grid">
                 {% for product in products %}
@@ -105,7 +105,7 @@
                 {% set isOnSale = first_variant and first_variant.original_price and (first_variant.original_price > first_variant.price) %}
                 {% set img_list = product.images.split(',') if product.images else [] %}
 
-                <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link" aria-label="Shop {{ product.name }} perfume">
+                <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-card-link" aria-label="Shop {{ product.name }} Perfume">
                     <div class="product-card">
                         {% if product.tag == 'new_arrival' %}
                         <span class="shop-tag-badge tag-new">New</span>
@@ -118,7 +118,7 @@
 
                         <div class="product-img-box">
                             <img src="{% if img_list %}{{ get_image_url(img_list[0]) }}{% else %}/static/images/banner/zuhran_2.webp{% endif %}"
-                                 alt="{{ product.name }} A+ grade perfume bottle by Zuhraan" title="{{ product.name }} perfume" {% if loop.index == 1 %}fetchpriority="high"{% elif loop.index > 4 %}loading="lazy"{% endif %}>
+                                 alt="{{ product_alt_text(product) }}" title="{{ product.name }} Perfume" width="320" height="320" {% if loop.index == 1 %}fetchpriority="high"{% elif loop.index > 4 %}loading="lazy"{% endif %}>
                         </div>
                         <div class="product-card-body">
                             <p class="product-name">{{ product.name }}</p>
@@ -157,7 +157,39 @@
             {% endif %}
         </div>
     </div><!-- end shop-body -->
-    {% if seo.intro %}
+    {% if seo.is_oud_category %}
+    <section class="shop-intro" aria-labelledby="oud-intro-heading">
+        <h2 id="oud-intro-heading">Oud Perfumes &amp; Attars at Zuhraan</h2>
+        <p>
+            Welcome to our Oud Perfumes &amp; Attars guide at Zuhraan Official. Whether you are comparing the original oud perfume price in India or choosing the best oud perfume for men, every bottle in our range displays verified top, heart, and base notes alongside real bottle sizes and INR pricing. Buying online becomes simple when every detail is listed clearly before checkout.
+        </p>
+        <p>
+            If you want our signature 100ml original oud blend, <a href="{{ url_for('main.product_detail', slug='husqot') }}">explore Husqot Perfume</a> (₹1,899). It opens with pink pepper and bergamot, moves into rose and jasmine, and finishes on oud and vanilla. For men looking for a regal saffron and agarwood composition, <a href="{{ url_for('main.product_detail', slug='tabbuk') }}">discover Tabbuk Perfume</a> (50ml, ₹1,499), layered with rose, saffron, amber, cedarwood, musk, patchouli, and agarwood.
+        </p>
+        <p>
+            Prefer warm sweetness balanced with oud? <a href="{{ url_for('main.product_detail', slug='sabeen') }}">View Sabeen Perfume</a> (50ml, ₹999) for rose, vanilla, date, caramel, oud, amber, and musk. You can also check <a href="{{ url_for('main.product_detail', slug='oud-legacy') }}">Shop Oud Legacy Perfume</a> (50ml, ₹999) for bold woody-spicy evenings, or <a href="{{ url_for('main.product_detail', slug='white-oud') }}">View White Oud Perfume</a> (50ml, ₹999) for crisp daytime wear.
+        </p>
+        <p>
+            Across our collection, original oud perfume price options start at ₹999 for 50ml bottles, ₹1,499 for Tabbuk (50ml), and ₹1,899 for Husqot (100ml). Compact roll-on <a href="{{ url_for('main.product_detail', slug='attar') }}">Zuhraan Attar</a> (12ml) is also priced at ₹999 for direct pulse-point application. Choose lighter bergamot-led blends for warm days and deeper saffron, caramel, or sandalwood profiles for cool evenings, weddings, and festive gatherings.
+        </p>
+        <p>
+            For best wear, apply on clean, moisturised pulse points such as wrists and neck, avoid rubbing your wrists together, and store bottles upright away from direct sunlight. Every prepaid order includes free shipping across India. Cash on Delivery (COD) is available with a ₹100 charge. Orders are typically processed within 1–3 business days (excluding Sundays and public holidays) and delivered in 3–7 business days with dispatch tracking. Read our <a href="{{ url_for('blog.index') }}">Fragrance Journal</a> or <a href="{{ url_for('main.contact') }}">ask our team for scent advice</a>.
+        </p>
+    </section>
+    {% if seo.category_faqs %}
+    <section class="shop-intro" aria-labelledby="oud-faq-heading">
+        <h2 id="oud-faq-heading">Frequently Asked Questions</h2>
+        <div class="home-seo-faq">
+            {% for faq in seo.category_faqs %}
+            <details>
+                <summary>{{ faq.q }}</summary>
+                <p>{{ faq.a }}</p>
+            </details>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+    {% elif seo.intro %}
     <section class="shop-intro">
         <h2>{{ seo.intro.heading }}</h2>
         {% for paragraph in seo.intro.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}

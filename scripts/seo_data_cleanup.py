@@ -43,8 +43,8 @@ PRODUCT_COPY = {
             'date nights, winter outings, and festive gatherings like Eid and Diwali. Its sweet caramel-date '
             'character feels comforting and memorable without becoming overpowering.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>Sabeen offers long-lasting wear with strong projection. Apply 2–3 sprays onto moisturised '
-            'pulse points (neck, wrists, behind the ears) and lightly on clothing for an enduring trail.</p>'
+            '<p>Sabeen is best applied with 2–3 sprays onto moisturised '
+            'pulse points (neck, wrists, behind the ears) and lightly on clothing.</p>'
             '<h3>Frequently Asked Questions</h3>'
             '<p><strong>Is Sabeen very sweet?</strong> It has a smooth, dessert-like caramel and date '
             'sweetness balanced by warm amber, musk, and subtle oud.</p>'
@@ -71,8 +71,7 @@ PRODUCT_COPY = {
             '<p>Ideal for everyday wear, college, brunch, daytime outings, and casual evenings. Zohris '
             'feels approachable, uplifting, and effortless across seasons.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>Formulated for long-lasting performance with strong projection. Mist onto clean, '
-            'moisturised skin at pulse points and avoid rubbing your wrists together.</p>'
+            '<p>Mist onto clean, moisturised skin at pulse points and avoid rubbing your wrists together.</p>'
             '<h3>Frequently Asked Questions</h3>'
             '<p><strong>Can Zohris be worn in summer?</strong> Yes, its fruity-floral balance works well '
             'for daytime and air-conditioned spaces.</p>'
@@ -98,8 +97,7 @@ PRODUCT_COPY = {
             '<p>A true all-rounder for office wear, daily commutes, daytime meetings, and smart-casual '
             'evenings. If dark oud feels too intense, White Oud is the ideal starting point.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>Delivers long-lasting wear with a clean, noticeable aura. Spray on pulse points and shirt '
-            'collars for steady all-day freshness.</p>'
+            '<p>Spray on pulse points and shirt collars for steady everyday freshness.</p>'
             '<h3>Frequently Asked Questions</h3>'
             '<p><strong>Is White Oud suitable for office wear in India?</strong> Yes, its soft floral-musk '
             'balance stays fresh and non-intrusive in indoor and warm-weather settings.</p>'
@@ -124,8 +122,8 @@ PRODUCT_COPY = {
             '<p>Made for lovers of woody, spicy Arabic-inspired fragrances. Ideal for evening wear, '
             'weddings, festive celebrations, and formal occasions.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>As an Extrait de Parfum, Oud Legacy offers high concentration, long-lasting staying power, '
-            'and strong projection. Two to three sprays on pulse points are enough.</p>'
+            '<p>As an Extrait de Parfum, Oud Legacy offers a rich fragrance profile. '
+            'Two to three sprays on pulse points are enough.</p>'
             '<h3>Frequently Asked Questions</h3>'
             '<p><strong>Why choose Extrait de Parfum?</strong> Extrait carries a higher fragrance oil '
             'concentration than standard sprays, giving deeper richness and longer wear.</p>'
@@ -173,8 +171,7 @@ PRODUCT_COPY = {
             '<p>Built for confident evening wear, date nights, parties, and cooler weather when spicy-sweet '
             'notes radiate best.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>High-concentration Extrait de Parfum with long-lasting wear and strong projection. Apply '
-            'on neck and wrists and let it air dry naturally.</p>'
+            '<p>Apply on neck and wrists and let it air dry naturally.</p>'
         ),
     },
     'tabbuk': {
@@ -183,7 +180,7 @@ PRODUCT_COPY = {
             'saffron, amber, cedarwood, patchouli, and agarwood.'
         ),
         'full_description': (
-            '<p><strong>Tabbuk by Zuhraan</strong> is a powerful, long-lasting Eau de Parfum inspired by '
+            '<p><strong>Tabbuk by Zuhraan</strong> is a bold Eau de Parfum inspired by '
             'the warmth and depth of the desert. Exotic saffron and rose open the composition, leading '
             'into an amber, cedarwood, and musk heart over a deep base of patchouli and agarwood (oud).</p>'
             '<h3>Fragrance Notes Pyramid</h3>'
@@ -196,7 +193,7 @@ PRODUCT_COPY = {
             '<p>A statement fragrance for weddings, receptions, festive nights, and lovers of bold '
             'saffron-rose-oud compositions.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>Long-lasting with strong projection. Best applied to pulse points and outer garments '
+            '<p>Best applied to pulse points and outer garments '
             '(avoiding delicate light silks).</p>'
         ),
     },
@@ -220,8 +217,8 @@ PRODUCT_COPY = {
             '<p>Ideal for signature wear, milestone celebrations, weddings, and gifting. Its 100ml bottle '
             'offers lasting value for daily and special-occasion use.</p>'
             '<h3>Longevity, Projection &amp; How to Wear</h3>'
-            '<p>Long-lasting with strong projection. Apply to moisturised skin at pulse points for a '
-            'layered trail that evolves over hours.</p>'
+            '<p>Apply to moisturised skin at pulse points for a '
+            'layered trail that evolves over time.</p>'
         ),
     },
 }

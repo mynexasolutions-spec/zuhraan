@@ -87,7 +87,7 @@ def test_filtered_shop_addresses_share_one_canonical():
     page = fetch('/shop?cat=1&sort=newest&search=')
     assert f'<link rel="canonical" href="{SITE}/shop?cat=1">' in page
     assert 'sort=newest' not in page.split('<body', 1)[1]
-    assert 'About our Extrait De Parfum' in page
+    assert 'Oud Perfumes &amp; Attars' in page
 
 
 @pytest.mark.parametrize('path', ['/cart', '/account/login', '/account/register', '/shop?search=oud'])

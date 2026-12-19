@@ -473,7 +473,7 @@ def rss_feed():
         '  <channel>\n'
         '    <title>Zuhraan Fragrance Journal</title>\n'
         f'    <link>{escape(base + "/blog")}</link>\n'
-        '    <description>Guides on alcohol-free perfumes, oud, fragrance notes and gifting in India by Zuhraan.</description>\n'
+        '    <description>Guides on oud perfumes, attars, fragrance notes and gifting in India by Zuhraan.</description>\n'
         '    <language>en-IN</language>\n'
         f'    <atom:link href="{escape(base + "/blog/rss.xml")}" rel="self" type="application/rss+xml" />\n'
         + '\n'.join(items_xml)
